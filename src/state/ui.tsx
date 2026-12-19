@@ -12,7 +12,7 @@ export function T({ style, size = 16, weight, color = colors.cocoa, children, ..
   return (
     <RNText
       {...rest}
-      style={[fonts.body, { fontSize: size * s, lineHeight: size * s * 1.45, color }, weight === 'bold' && { fontWeight: '800' }, style]}
+      style={[fonts.body, { fontSize: size * s, lineHeight: size * s * 1.45, color }, weight === 'bold' && { fontWeight: '700' }, style]}
     >{children}</RNText>
   );
 }

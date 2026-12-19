@@ -4,16 +4,19 @@ import { StatusBar } from 'expo-status-bar';
 import { StoreProvider, useStore } from './src/state/store';
 import { CloudProvider } from './src/cloud/CloudProvider';
 import { ScaleProvider } from './src/state/ui';
-import { CalendarScreen } from './src/screens/Calendar';
 import { Learn } from './src/screens/Learn';
 import { Delay } from './src/screens/Delay';
 import { Insights } from './src/screens/Insights';
 import { Settings } from './src/screens/Settings';
 import { Lock } from './src/screens/Lock';
-import { c } from './src/v2/tokens';
-import { Ui } from './src/v2/type';
-import { IconCalendar, IconToday, IconYou } from './src/v2/icons';
-import { TodayV2 } from './src/v2/TodayV2';
+import { c } from './src/v3/tokens';
+import { Ui } from './src/v3/type';
+import { Background, Glass, Header } from './src/v3/ui';
+import { IconCalendar, IconHome, IconInsights, IconPlus, IconYou } from './src/v3/icons';
+import { Home } from './src/v3/Home';
+import { LogToday } from './src/v3/LogToday';
+import { CalendarV3 } from './src/v3/Calendar';
+import { Wellness } from './src/v3/Wellness';
 import { Welcome } from './src/v2/Welcome';
 import { Intro } from './src/v2/Intro';
 import { InstallGuide } from './src/v2/InstallGuide';
@@ -23,15 +26,20 @@ import { syncNotifications } from './src/util/notify';
 import { PhaseId } from './src/engine/cycle';
 
 const TABS = [
-  { id: 'today', label: 'Today', Icon: IconToday },
+  { id: 'home', label: 'Home', Icon: IconHome },
   { id: 'calendar', label: 'Calendar', Icon: IconCalendar },
+  { id: 'log', label: 'Log', Icon: IconPlus },
+  { id: 'insights', label: 'Insights', Icon: IconInsights },
   { id: 'you', label: 'You', Icon: IconYou },
 ] as const;
+const TITLES: Record<string, string> = { you: 'You' }; // the other older screens carry their own titles
 
 function Shell() {
   const { data, ready, decoy } = useStore();
-  const [tab, setTab] = useState('today');
+  const [tab, setTab] = useState('home');
   const [phase, setPhase] = useState<PhaseId | undefined>();
+  const [logDate, setLogDate] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [locked, setLocked] = useState(true);
   const [welcomed, setWelcomed] = useState(false);
   const [offerInstall, setOfferInstall] = useState(shouldOfferInstall);
@@ -48,8 +56,12 @@ function Shell() {
   const sig = JSON.stringify([data.profile, s.notifications, s.neutralNotifications, s.notifyHour, s.quietStart, s.quietEnd]);
   useEffect(() => { if (ready && !decoy && s.notifications) syncNotifications(data, todayISO()); }, [sig, ready, decoy]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
+
   const go = (t: string) => {
-    if (t.startsWith('learn:')) { setPhase(t.split(':')[1] as PhaseId); setTab('learn'); } else setTab(t === 'settings' || t === 'insights' ? 'you' : t === 'log' ? 'today' : t);
+    if (t === 'log' || t.startsWith('log:')) { setLogDate(t.split(':')[1] ?? todayISO()); return; }
+    if (t.startsWith('learn:')) { setPhase(t.split(':')[1] as PhaseId); setTab('learn'); }
+    else { setPhase(undefined); setTab(t === 'settings' ? 'you' : t === 'today' ? 'home' : t); }
     scroller.current?.scrollTo({ y: 0, animated: false });
   };
 
@@ -58,35 +70,65 @@ function Shell() {
   if (s.lockEnabled && locked && !decoy) return <Lock onUnlock={() => setLocked(false)} />;
   if (!data.onboarded) return welcomed ? <Intro /> : <Welcome onNext={() => setWelcomed(true)} />;
 
-  const old = (node: React.ReactNode) => (
-    <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">{node}</ScrollView>
+  // Screens not redesigned yet keep their content, inside the new frame.
+  const old = (node: React.ReactNode, back?: string) => (
+    <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {TITLES[tab] || back ? <Header title={TITLES[tab] ?? ''} onBack={back ? () => go(back) : undefined} /> : <View style={{ height: 12 }} />}
+      {node}
+    </ScrollView>
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ height: Platform.OS === 'android' ? 30 : 8 }} />
-      <View style={{ flex: 1 }}>
-        {tab === 'today' && <TodayV2 onLate={() => go('delay')} />}
-        {tab === 'calendar' && old(<CalendarScreen />)}
-        {tab === 'you' && old(<><Insights go={go} /><View style={{ height: 24 }} /><Settings /></>)}
-        {tab === 'learn' && old(<Learn key={phase} initial={phase} go={go} />)}
-        {tab === 'delay' && old(<Delay go={go} />)}
-      </View>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 6, paddingBottom: 4 }}>
-        {TABS.map(({ id, label, Icon }) => {
-          const on = tab === id || (id === 'today' && (tab === 'learn' || tab === 'delay'));
-          return (
-            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setPhase(undefined); go(id); }} style={{ flex: 1, alignItems: 'center', minHeight: 50, justifyContent: 'center', gap: 3 }}>
-              <Icon size={24} color={on ? c.ink : c.inkFaint} />
-              <Ui size={11} color={on ? c.ink : c.inkFaint} weight={on ? '600' : '400'}>{label}</Ui>
-            </Pressable>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Background />
+      <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ height: Platform.OS === 'android' ? 30 : 6 }} />
+        {logDate ? (
+          <LogToday key={logDate} initialDate={logDate} onClose={(saved) => { setLogDate(null); if (saved) setToast('Log saved'); }} />
+        ) : (
+          <>
+            <View style={{ flex: 1 }}>
+              {tab === 'home' && <Home go={go} />}
+              {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} />}
+              {tab === 'insights' && old(<Insights go={go} />)}
+              {tab === 'you' && old(<Settings />)}
+              {tab === 'learn' && old(<Learn key={phase} initial={phase} go={go} />, 'home')}
+              {tab === 'delay' && old(<Delay go={go} />, 'home')}
+              {tab === 'wellness' && <Wellness onBack={() => go('home')} />}
+            </View>
+            <Glass strong style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 28 }}>
+              {TABS.map(({ id, label, Icon }) => {
+                if (id === 'log') {
+                  return (
+                    <Pressable key={id} accessibilityRole="button" accessibilityLabel="Log today" onPress={() => go('log')} style={{ flex: 1, alignItems: 'center' }}>
+                      <View style={{ width: 58, height: 58, borderRadius: 29, marginTop: -26, backgroundColor: c.berry, borderWidth: 3, borderColor: c.matcha, alignItems: 'center', justifyContent: 'center',
+                        shadowColor: c.berry, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+                        <Icon size={28} color="#fff" />
+                      </View>
+                    </Pressable>
+                  );
+                }
+                const on = tab === id || (id === 'home' && ['learn', 'delay', 'wellness'].includes(tab));
+                return (
+                  <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => go(id)}
+                    style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: 20, backgroundColor: on ? 'rgba(243,201,211,0.75)' : 'transparent' }}>
+                    <Icon size={23} color={on ? c.berry : c.ink} />
+                    <Ui size={11} color={on ? c.berry : c.ink} weight={on ? '700' : '500'}>{label}</Ui>
+                  </Pressable>
+                );
+              })}
+            </Glass>
+          </>
+        )}
+        {toast ? (
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: 96, left: 0, right: 0, alignItems: 'center' }} accessibilityLiveRegion="polite">
+            <Glass strong style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 }}><Ui size={15} weight="600" color={c.matchaDeep}>✓ {toast}</Ui></Glass>
+          </View>
+        ) : null}
+      </SafeAreaView>
+    </View>
   );
 }
-
 function Scaled({ children }: { children: React.ReactNode }) {
   const { data } = useStore();
   return <ScaleProvider value={data.settings.textScale}>{children}</ScaleProvider>;

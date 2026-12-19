@@ -3,10 +3,16 @@ import { Profile } from '../engine/predict';
 export interface DayLog {
   flow?: number; pain?: number; mood?: string; energy?: number; sleep?: number;
   symptoms?: string[]; cravings?: string[]; discharge?: string; meds?: string[]; note?: string;
+  severity?: Record<string, number>; // symptom id -> 1 mild, 2 moderate, 3 severe
+  noSymptoms?: boolean; // the user said "no symptoms today"
+  sleepHours?: number;
 }
 
 export interface Settings {
   gender: string; // optional, free text
+  name: string; // optional, for the greeting
+  favSymptoms: string[] | null; // null = the default favourites
+  customSymptoms: { id: string; label: string }[];
   goal: 'none' | 'track' | 'conceive' | 'avoid-info' | 'perimenopause';
   conditions: string[]; // pcos, endo, peri, postpartum
   notifications: boolean;
@@ -42,7 +48,7 @@ export const DEFAULT_DATA: AppData = {
   profile: { periodStarts: [], typicalCycle: null, typicalPeriod: 5, irregular: false },
   logs: {},
   settings: {
-    gender: '', goal: 'track', conditions: [], notifications: false, notifyHour: 9, quietStart: 21, quietEnd: 8,
+    gender: '', name: '', favSymptoms: null, customSymptoms: [], goal: 'track', conditions: [], notifications: false, notifyHour: 9, quietStart: 21, quietEnd: 8,
     neutralNotifications: true, discreetName: false, lockEnabled: false, pinHash: null, decoyPinHash: null,
     biometric: false, textScale: 1, reduceMotion: false, plainLanguage: false,
   },

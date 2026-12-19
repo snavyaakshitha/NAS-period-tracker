@@ -5,16 +5,16 @@ import { T } from '../state/ui';
 
 export function Card({ children, style, tint }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; tint?: string }) {
   return (
-    <View style={[{ backgroundColor: tint ?? colors.white, borderRadius: radius.lg, padding: 18, borderWidth: 2, borderColor: colors.cocoa, marginBottom: 16, shadowColor: colors.cocoa, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.18, shadowRadius: 0, elevation: 2 }, style]}>{children}</View>
+    <View style={[{ backgroundColor: tint ?? 'rgba(255,255,255,0.62)', borderRadius: radius.lg, padding: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', marginBottom: 14, shadowColor: '#C98A9B', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.18, shadowRadius: 16, elevation: 2 }, style]}>{children}</View>
   );
 }
 
 export function Btn({ label, onPress, kind = 'primary', small, disabled }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'matcha' | 'danger'; small?: boolean; disabled?: boolean }) {
-  const bg = kind === 'primary' ? colors.strawberry : kind === 'matcha' ? colors.matcha : kind === 'danger' ? colors.strawberryDeep : 'transparent';
+  const bg = kind === 'primary' ? colors.strawberry : kind === 'matcha' ? colors.matcha : kind === 'danger' ? '#B23A5C' : 'rgba(255,255,255,0.8)';
   const fg = kind === 'primary' || kind === 'danger' ? '#FFFFFF' : colors.cocoa;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} onPress={disabled ? undefined : onPress}
-      style={({ pressed }) => ({ backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, paddingVertical: small ? 10 : 14, paddingHorizontal: small ? 16 : 22, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.cocoa, alignItems: 'center', justifyContent: 'center', minHeight: 44, alignSelf: 'flex-start' })}>
+      style={({ pressed }) => ({ backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, paddingVertical: small ? 10 : 14, paddingHorizontal: small ? 16 : 22, borderRadius: radius.pill, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: 'rgba(142,36,69,0.14)', alignItems: 'center', justifyContent: 'center', minHeight: 44, alignSelf: 'flex-start' })}>
       <T size={small ? 14 : 16} weight="bold" color={fg}>{label}</T>
     </Pressable>
   );
@@ -23,7 +23,7 @@ export function Btn({ label, onPress, kind = 'primary', small, disabled }: { lab
 export function Pill({ label, selected, onPress, emoji, color }: { label: string; selected?: boolean; onPress: () => void; emoji?: string; color?: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label} onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 2, borderColor: selected ? colors.cocoa : colors.oat, backgroundColor: selected ? (color ?? colors.matcha) : colors.cream, minHeight: 44 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: selected ? colors.strawberry : 'rgba(255,255,255,0.9)', backgroundColor: selected ? (color ?? colors.matcha) : colors.cream, minHeight: 44 }}>
       {emoji ? <T size={16}>{emoji}</T> : null}
       <T size={14} weight="bold">{label}</T>
     </Pressable>
@@ -43,7 +43,7 @@ export function Stepper({ value, onChange, min, max, unit }: { value: number; on
     </View>
   );
 }
-const sb = { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.matcha, borderWidth: 2, borderColor: colors.cocoa, alignItems: 'center' as const, justifyContent: 'center' as const };
+const sb = { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.matcha, borderWidth: 0, borderColor: colors.cocoa, alignItems: 'center' as const, justifyContent: 'center' as const };
 
 export function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (b: boolean) => void; hint?: string }) {
   return (
@@ -53,8 +53,8 @@ export function Toggle({ label, value, onChange, hint }: { label: string; value:
         <T size={16} weight="bold">{label}</T>
         {hint ? <T size={13} color={colors.cocoaSoft}>{hint}</T> : null}
       </View>
-      <View style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: value ? colors.matcha : colors.oat, borderWidth: 2, borderColor: colors.cocoa, justifyContent: 'center', paddingHorizontal: 2 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.cream, borderWidth: 2, borderColor: colors.cocoa, alignSelf: value ? 'flex-end' : 'flex-start' }} />
+      <View style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: value ? colors.matchaMoss : colors.oatDeep, borderWidth: 0, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: value ? 'flex-end' : 'flex-start' }} />
       </View>
     </Pressable>
   );
@@ -62,7 +62,7 @@ export function Toggle({ label, value, onChange, hint }: { label: string; value:
 
 export function Notice({ children, kind = 'info' }: { children: React.ReactNode; kind?: 'info' | 'care' }) {
   return (
-    <View style={{ backgroundColor: kind === 'care' ? colors.strawberrySoft : colors.oat, borderRadius: radius.md, padding: 14, marginBottom: 14, borderLeftWidth: 6, borderLeftColor: kind === 'care' ? colors.strawberry : colors.matchaMoss }}>
+    <View style={{ backgroundColor: kind === 'care' ? colors.strawberrySoft : 'rgba(255,255,255,0.55)', borderRadius: radius.md, padding: 14, marginBottom: 14, borderLeftWidth: 4, borderLeftColor: kind === 'care' ? colors.strawberry : colors.matchaMoss }}>
       <T size={14}>{children}</T>
     </View>
   );

@@ -1,17 +1,18 @@
 // Strawberry matcha design tokens.
 export const colors = {
-  cream: '#FFF7EA',
-  creamDeep: '#FBEBD3',
-  matcha: '#A8C686',
-  matchaDeep: '#5F8043', // darker matcha: AA contrast for text on cream
-  matchaMoss: '#7C9E5A',
-  strawberry: '#E85D75',
-  strawberryDeep: '#B83A54', // AA text on cream
-  strawberrySoft: '#F8C9D1',
-  oat: '#E7D8C3',
-  oatDeep: '#CDB89A',
-  cocoa: '#4B3A32',
-  cocoaSoft: '#7A675C',
+  // v3 values: older screens pick up the pink and matcha glass look through these.
+  cream: 'rgba(255,255,255,0.7)',
+  creamDeep: '#F7E3E8',
+  matcha: '#E3EBCB',
+  matchaDeep: '#56752A',
+  matchaMoss: '#7E9F45',
+  strawberry: '#8E2445',
+  strawberryDeep: '#8E2445',
+  strawberrySoft: '#F9D6DF',
+  oat: '#F1E4E8',
+  oatDeep: '#D9BFC8',
+  cocoa: '#3D2230',
+  cocoaSoft: '#6E4C5B',
   gold: '#E9A93B',
   goldSoft: '#F6D58A',
   white: '#FFFFFF',
@@ -29,14 +30,14 @@ export const hormoneColors = {
 };
 
 export const phaseColors = {
-  menstrual: colors.strawberry,
-  follicular: colors.matcha,
-  ovulation: colors.gold,
-  luteal: '#B77A6E',
+  menstrual: '#E46C8A',
+  follicular: '#A9C46F',
+  ovulation: '#E2A93B',
+  luteal: '#B39AD8',
 } as const;
 
 export const fonts = {
   // Rounded system stacks; no network font download needed (offline-first).
-  heading: { fontFamily: 'ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, sans-serif', fontWeight: '800' as const },
-  body: { fontFamily: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif' },
+  heading: { fontFamily: '"Playfair Display", Georgia, serif', fontWeight: '600' as const },
+  body: { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif' },
 };

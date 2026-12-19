@@ -1,3 +1,4 @@
+import { LIBRARY } from './library';
 import { PhaseId } from '../engine/cycle';
 
 export type Flow = 0 | 1 | 2 | 3 | 4; // none, spotting, light, medium, heavy
@@ -12,13 +13,8 @@ export const MOODS = [
   { id: 'sparkly', label: 'Sparkly', emoji: '✨' },
 ];
 
-export const SYMPTOMS = [
-  { id: 'cramps', label: 'Cramps' }, { id: 'bloating', label: 'Bloating' }, { id: 'headache', label: 'Headache' },
-  { id: 'backache', label: 'Back ache' }, { id: 'breast', label: 'Sore breasts' }, { id: 'acne', label: 'Acne' },
-  { id: 'nausea', label: 'Nausea' }, { id: 'tired', label: 'Tired' }, { id: 'irritable', label: 'Irritable' },
-  { id: 'anxious', label: 'Anxious' }, { id: 'lowmood', label: 'Low mood' }, { id: 'twinge', label: 'Ovulation twinge' },
-  { id: 'libido', label: 'High libido' }, { id: 'insomnia', label: 'Poor sleep' },
-];
+/** Kept for older screens: the full library as { id, label }. */
+export const SYMPTOMS = LIBRARY.map(({ id, label }) => ({ id, label }));
 
 export const CRAVINGS = [
   { id: 'sweet', label: 'Sweet' }, { id: 'salty', label: 'Salty' }, { id: 'carbs', label: 'Carbs' }, { id: 'chocolate', label: 'Chocolate' }, { id: 'none', label: 'None' },

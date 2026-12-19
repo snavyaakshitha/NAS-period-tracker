@@ -53,9 +53,14 @@ export function Settings() {
 
   return (
     <View>
-      <H size={26}>Settings</H>
+      <Card>
+        <H size={18}>Your name</H>
+        <T size={13} color={colors.cocoaSoft}>Optional. Used only for the greeting on Home.</T>
+        <TextInput accessibilityLabel="Your name" value={s.name ?? ''} onChangeText={(name) => set({ name: name.slice(0, 30) })} placeholder="Name" placeholderTextColor={colors.cocoaSoft} autoCapitalize="words"
+          style={{ marginTop: 8, height: 46, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.85)', fontSize: 16, color: colors.cocoa }} />
+      </Card>
 
-      <Card style={{ marginTop: 12 }}>
+      <Card>
         <H size={18}>Notifications</H>
         <Toggle label="Phase-aware check-ins" hint="A gentle note on key days, like when your phase changes." value={s.notifications} onChange={(v) => applyNotif({ notifications: v })} />
         <Toggle label="Neutral text" hint="Shows 'Daily check-in' so nothing private appears on a lock screen." value={s.neutralNotifications} onChange={(v) => applyNotif({ neutralNotifications: v })} />
