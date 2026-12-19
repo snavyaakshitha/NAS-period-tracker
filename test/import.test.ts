@@ -218,3 +218,17 @@ function zip64(content: Uint8Array): Uint8Array {
   const eocd = cat(le(4, 0x06054b50), le(2, 0), le(2, 0), le(2, 0xffff), le(2, 0xffff), le(4, 0xffffffff), le(4, 0xffffffff), le(2, 0));
   return cat(local, data, central, eocd64, locator, eocd);
 }
+
+// ---------- Text from the "Monthlies Import" Shortcut ----------
+{
+  const { parseShortcutText, looksLikeShortcutText } = require('../src/import/shortcutText');
+  const text = ['MONTHLIES-HEALTH', '2026-11-12|Medium', '2026-11-13|Heavy', '2026-11-14|Light', '2026-11-15|None',
+    'Dec 10, 2026 at 12:00 AM|Unspecified', '11 Dec 2026|Light', '12/12/2026|3', 'garbage line', ''].join('\r\n');
+  assert.ok(looksLikeShortcutText(text) && !looksLikeShortcutText('hello'));
+  const recs = parseShortcutText(text);
+  assert.deepEqual(recs.map((r: HealthRecord) => r.date), ['2026-11-12', '2026-11-13', '2026-11-14', '2026-12-10', '2026-12-11', '2026-12-12']);
+  const s = summarizeHealth(recs);
+  assert.deepEqual(s.starts, ['2026-11-12', '2026-12-10'], 'periods split by dry days without first-day marks');
+  assert.equal(s.logs['2026-11-13'].flow, 4);
+  console.log('shortcut text tests passed');
+}
