@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
-import { Auth, OAuthProvider, User, deleteUser, getAuth, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, signInWithCredential, signOut } from 'firebase/auth';
+import { Auth, OAuthProvider, User, createUserWithEmailAndPassword, deleteUser, getAuth, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { Firestore, deleteDoc, doc, getDoc, initializeFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -59,6 +59,38 @@ export async function signInWithApple(): Promise<boolean> {
   catch (e: any) { if (e?.code === 'ERR_REQUEST_CANCELED') return false; throw e; }
 }
 
+/** One form for both: creates the account the first time, signs in after that. */
+export async function signInWithEmail(email: string, password: string): Promise<void> {
+  const f = init();
+  if (!f) throw new Error('Cloud backup is not set up yet.');
+  const e = email.trim();
+  try { await createUserWithEmailAndPassword(f.auth, e, password); }
+  catch (err: any) {
+    if (err?.code !== 'auth/email-already-in-use') throw new Error(emailError(err));
+    try { await signInWithEmailAndPassword(f.auth, e, password); }
+    catch (err2: any) { throw new Error(emailError(err2)); }
+  }
+}
+
+export async function resetPassword(email: string): Promise<void> {
+  const f = init();
+  if (!f) throw new Error('Cloud backup is not set up yet.');
+  try { await sendPasswordResetEmail(f.auth, email.trim()); } catch (err: any) { throw new Error(emailError(err)); }
+}
+
+function emailError(err: any): string {
+  switch (err?.code) {
+    case 'auth/invalid-email': return 'That email doesn’t look right.';
+    case 'auth/missing-password': return 'Enter a password.';
+    case 'auth/weak-password': return 'Use at least 6 characters for the password.';
+    case 'auth/invalid-credential': case 'auth/wrong-password': return 'That password doesn’t match this email.';
+    case 'auth/too-many-requests': return 'Too many tries. Wait a minute and try again.';
+    case 'auth/network-request-failed': return 'No connection. Your data is safe on this phone; try again later.';
+    case 'auth/operation-not-allowed': return 'Email sign-in is turned off for this app.';
+    default: return err?.message ?? 'Sign-in failed.';
+  }
+}
+
 export async function signOutCloud() { const f = init(); if (f) await signOut(f.auth); }
 
 const userDoc = (uid: string) => doc(init()!.db, 'users', uid);
@@ -84,6 +116,7 @@ export async function deleteCloudAccount(): Promise<void> {
   try { await deleteUser(user); }
   catch (e: any) {
     if (e?.code !== 'auth/requires-recent-login') throw e;
+    if (!user.providerData.some((p) => p.providerId === 'apple.com')) throw new Error('For safety, sign out, sign in again, then delete.');
     await reauthenticateWithCredential(user, await appleCredential());
     await deleteUser(user);
   }

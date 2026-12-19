@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { cloudConfigured } from './config';
-import { deleteCloudAccount, pullCloud, pushCloud, signInWithApple, signOutCloud, watchUser } from './firebase';
+import { deleteCloudAccount, pullCloud, pushCloud, resetPassword, signInWithApple, signInWithEmail, signOutCloud, watchUser } from './firebase';
 import { mergeData, toCloud } from './merge';
 
 export type SyncState = 'off' | 'signed-out' | 'syncing' | 'synced' | 'error';
@@ -13,6 +13,8 @@ interface CloudCtx {
   lastSynced: number | null;
   error: string | null;
   signIn: () => Promise<boolean>;
+  signInEmail: (email: string, password: string) => Promise<boolean>;
+  resetPassword: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
@@ -60,11 +62,13 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   }, [data.meta.updatedAt, uid, decoy]);
 
   const signIn = useCallback(async () => { setError(null); try { return await signInWithApple(); } catch (e: any) { setError(e?.message ?? 'Sign-in failed.'); return false; } }, []);
+  const signInEmail = useCallback(async (e: string, p: string) => { setError(null); try { await signInWithEmail(e, p); return true; } catch (x: any) { setError(x?.message ?? 'Sign-in failed.'); return false; } }, []);
+  const reset = useCallback(async (e: string) => { setError(null); try { await resetPassword(e); return true; } catch (x: any) { setError(x?.message ?? 'Could not send the email.'); return false; } }, []);
   const signOut = useCallback(async () => { await signOutCloud(); }, []);
   const deleteAccount = useCallback(async () => { await deleteCloudAccount(); }, []);
 
   return (
-    <Ctx.Provider value={{ configured: cloudConfigured, email, signedIn: !!uid, state, lastSynced, error, signIn, signOut, deleteAccount }}>
+    <Ctx.Provider value={{ configured: cloudConfigured, email, signedIn: !!uid, state, lastSynced, error, signIn, signInEmail, resetPassword: reset, signOut, deleteAccount }}>
       {children}
     </Ctx.Provider>
   );

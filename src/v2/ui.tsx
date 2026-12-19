@@ -16,12 +16,12 @@ export function Chip({ label, selected, onPress, tone = c.ink }: { label: string
   );
 }
 
-export function Primary({ label, onPress, dark, icon }: { label: string; onPress: () => void; dark?: boolean; icon?: React.ReactNode }) {
+export function Primary({ label, onPress, dark, outline, icon }: { label: string; onPress: () => void; dark?: boolean; outline?: boolean; icon?: React.ReactNode }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, backgroundColor: dark ? c.black : c.rose, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, backgroundColor: outline ? c.surface : dark ? c.black : c.rose, borderWidth: outline ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.85 : 1 })}>
       {icon}
-      <Ui size={17} weight="600" color="#fff">{label}</Ui>
+      <Ui size={17} weight="600" color={outline ? c.ink : '#fff'}>{label}</Ui>
     </Pressable>
   );
 }

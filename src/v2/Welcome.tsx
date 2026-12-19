@@ -5,11 +5,13 @@ import { Say, Ui } from './type';
 import { Primary } from './ui';
 import { IconApple, Mark } from './icons';
 import { useCloud } from '../cloud/CloudProvider';
+import { EmailForm } from './EmailForm';
 
 /** First screen: one tap to sign in, so your data always comes back. */
 export function Welcome({ onNext }: { onNext: () => void }) {
   const cloud = useCloud();
   const [waiting, setWaiting] = useState(false);
+  const [useEmail, setUseEmail] = useState(false);
 
   // After sign-in the cloud copy is restored; if it had finished setup, the app moves on by itself.
   useEffect(() => { if (waiting && (cloud.state === 'synced' || cloud.state === 'error')) { setWaiting(false); onNext(); } }, [waiting, cloud.state, onNext]);
@@ -30,13 +32,19 @@ export function Welcome({ onNext }: { onNext: () => void }) {
       <View>
         {waiting ? (
           <View style={{ height: 54, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 }}><ActivityIndicator color={c.ink} /><Ui color={c.inkSoft}>Looking for your data…</Ui></View>
-        ) : Platform.OS === 'ios' && cloud.configured ? <AppleNativeButton onPress={apple} /> : (
-          <Primary dark label="Continue with Apple" icon={<IconApple size={19} />} onPress={apple} />
+        ) : useEmail ? (
+          <EmailForm onSignedIn={() => setWaiting(true)} />
+        ) : (
+          <>
+            {Platform.OS === 'ios' && cloud.configured ? <AppleNativeButton onPress={apple} /> : <Primary dark label="Continue with Apple" icon={<IconApple size={19} />} onPress={apple} />}
+            <View style={{ height: 10 }} />
+            <Primary outline label="Continue with email" onPress={() => setUseEmail(true)} />
+            <Ui size={13} color={c.inkSoft} style={{ textAlign: 'center', marginTop: 12 }}>Your data is backed up privately, so it comes back if you reinstall or change phones.</Ui>
+            {cloud.error ? <Ui size={13} color={c.rose} style={{ textAlign: 'center', marginTop: 8 }}>{cloud.error}</Ui> : null}
+          </>
         )}
-        <Ui size={13} color={c.inkSoft} style={{ textAlign: 'center', marginTop: 12 }}>Your data is backed up privately, so it comes back if you reinstall or change phones.</Ui>
-        {cloud.error ? <Ui size={13} color={c.rose} style={{ textAlign: 'center', marginTop: 8 }}>{cloud.error}</Ui> : null}
-        <Pressable onPress={onNext} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 18, minHeight: 44, justifyContent: 'center' }}>
-          <Ui size={15} color={c.inkSoft} style={{ textDecorationLine: 'underline' }}>Continue without backup</Ui>
+        <Pressable onPress={() => (useEmail ? setUseEmail(false) : onNext())} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 18, minHeight: 44, justifyContent: 'center' }}>
+          <Ui size={15} color={c.inkSoft} style={{ textDecorationLine: 'underline' }}>{useEmail ? 'Back' : 'Continue without backup'}</Ui>
         </Pressable>
       </View>
     </View>

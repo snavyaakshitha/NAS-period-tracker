@@ -8,6 +8,7 @@ import { exportJSON } from '../engine/insights';
 import { shareText } from '../util/share';
 import { syncNotifications } from '../util/notify';
 import { todayISO } from '../engine/dates';
+import { EmailForm } from '../v2/EmailForm';
 import { useCloud } from '../cloud/CloudProvider';
 
 export function Settings() {
@@ -110,6 +111,7 @@ export function Settings() {
           <View>
             <T size={15} style={{ marginTop: 4 }}>Sign in so your data comes back if you delete the app or change phones.</T>
             <View style={{ marginTop: 10 }}><Btn small label="Continue with Apple" onPress={() => cloud.signIn()} /></View>
+            <View style={{ marginTop: 12 }}><T size={13} color={colors.cocoaSoft} style={{ marginBottom: 6 }}>Or use email:</T><EmailForm /></View>
             {cloud.error ? <Notice>{cloud.error}</Notice> : null}
           </View>
         )}
