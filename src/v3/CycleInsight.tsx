@@ -8,6 +8,7 @@ import { CycleRing, phaseRuns } from './CycleRing';
 import { HormoneChart, levelWord } from './Hormones';
 import { useCycle } from './useCycle';
 import { Art } from '../art/Art';
+import { CycleMovie } from './CycleMovie';
 import { CycleParams, gardenState, phaseOf, PhaseId } from '../engine/cycle';
 import { addDays, formatShort } from '../engine/dates';
 import { GLANCE, GLANCE_ICONS, GLANCE_LABEL, GlanceId, PHASE_COPY } from '../content/library';
@@ -205,46 +206,40 @@ function BodyTab({ go }: { go: Go }) {
 }
 
 const FEEL: GlanceId[] = ['energy', 'focus', 'mood', 'skin'];
-export function PhaseDetail({ ph, go, onBack }: { ph: PhaseId; go: Go; onBack: () => void }) {
+export function PhaseDetail({ ph: initial, go, onBack }: { ph: PhaseId; go: Go; onBack: () => void }) {
   const { params, day, pr } = useCycle();
+  const [ph, setPh] = useState<PhaseId>(initial);
+  const [more, setMore] = useState(false);
   const [w, onLayout] = useWidth();
   const [a, b] = range(params, ph);
   const here = day != null && phaseOf(day, params) === ph;
   let when = '';
-  if (here) when = `Day ${day} (Today)`;
+  if (here) when = 'You’re in this phase now';
   else if (pr.lastStart) {
     const base = day != null && day < a ? pr.lastStart : pr.expected ?? pr.lastStart;
-    when = `Next: ${formatShort(addDays(base, a - 1))}`;
+    when = `Next starts about ${formatShort(addDays(base, a - 1))}`;
   }
   const show = PHASE_HORMONES[ph];
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <Header title={PHASE_COPY[ph].name} onBack={onBack} />
-      <Glass style={{ flexDirection: 'row', padding: 5, borderRadius: r.pill }}>
-        <View style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: r.pill, backgroundColor: phaseTone[ph].soft }}><Ui size={15} weight="600" color={phaseTone[ph].deep}>{rangeText([a, b])}</Ui></View>
-        {when ? <View style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}><IconCalendar size={20} /><Ui size={15}>{when}</Ui></View> : null}
+      <Glass style={{ flexDirection: 'row', padding: 4, borderRadius: r.pill, gap: 2 }}>
+        {PHASE_ORDER.map((p) => {
+          const on = p === ph;
+          return (
+            <Pressable key={p} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={PHASE_COPY[p].name} onPress={() => setPh(p)}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: r.pill, backgroundColor: on ? phaseTone[p].soft : 'transparent', flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
+              <PhaseIcon ph={p} size={15} />
+              <Ui size={12.5} weight={on ? '700' : '500'} color={on ? phaseTone[p].deep : c.ink} numberOfLines={1}>{p === 'menstrual' ? 'Period' : PHASE_COPY[p].name.replace(' Phase', '')}</Ui>
+            </Pressable>
+          );
+        })}
       </Glass>
+      <Ui size={13} color={c.inkSoft} center style={{ marginTop: 8 }}>{rangeText([a, b])} of your cycle{when ? ` · ${when}` : ''}</Ui>
 
-      <View style={{ marginTop: 14 }}><Art id="system-front" phase={ph} /></View>
-
-      <Glass style={{ padding: 16, marginTop: 14 }}>
-        <Title size={20}>Your hormones this phase</Title>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
-          {show.map((id) => <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: hormone[id].main }} /><Ui size={13}>{hormone[id].label} ({levelWord(id, here ? day! : Math.round((a + b) / 2), params).toLowerCase()})</Ui></View>)}
-        </View>
-        <View style={{ marginTop: 8 }} onLayout={onLayout}>
-          <HormoneChart params={params} day={here ? day : null} width={w} height={150} from={a === b ? a - 1 : a} to={a === b ? b + 1 : b} show={show} fill axis bands={false} />
-        </View>
-        <Ui size={12} color={c.inkSoft}>Typical pattern, not your measured levels.</Ui>
-      </Glass>
-
-      <Glass style={{ flexDirection: 'row', gap: 12, padding: 16, marginTop: 12, backgroundColor: 'rgba(227,235,203,0.75)' }}>
-        <IconBolt size={30} color={c.matchaDeep} />
-        <View style={{ flex: 1 }}>
-          <Title size={18} color={c.ink}>In simple terms</Title>
-          <Ui size={15} style={{ marginTop: 2 }}>{SIMPLE[ph]}</Ui>
-        </View>
-      </Glass>
+      <View style={{ marginTop: 10 }}>
+        <CycleMovie params={params} phase={ph} today={day} onPhase={setPh} />
+      </View>
 
       <SectionTitle>How you might feel</SectionTitle>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -257,30 +252,50 @@ export function PhaseDetail({ ph, go, onBack }: { ph: PhaseId; go: Go; onBack: (
         ))}
       </View>
 
-      <SectionTitle>What’s happening</SectionTitle>
-      {([['Ovary', PHASES[ph].egg], ['Uterine lining', PHASES[ph].uterus], ['Cervical mucus', PHASES[ph].mucus], ['Hormones', PHASES[ph].hormones]] as const).map(([t, body]) => (
-        <Glass key={t} style={{ padding: 14, marginBottom: 10 }}>
-          <Ui size={16} weight="700" color={c.berry}>{t}</Ui>
-          <Ui size={14} style={{ marginTop: 3 }}>{body}</Ui>
-        </Glass>
-      ))}
-
-      <Glass style={{ padding: 16, marginTop: 6 }}>
-        <Title size={20}>Tips for this phase</Title>
-        {TIPS[ph].map((t) => <View key={t} style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}><IconCheck size={18} color={c.matchaDeep} /><Ui size={15} style={{ flex: 1 }}>{t}</Ui></View>)}
+      <Glass style={{ flexDirection: 'row', gap: 12, padding: 16, marginTop: 12, backgroundColor: 'rgba(227,235,203,0.75)' }}>
+        <IconBolt size={30} color={c.matchaDeep} />
+        <View style={{ flex: 1 }}>
+          <Title size={18} color={c.ink}>In simple terms</Title>
+          <Ui size={15} style={{ marginTop: 2 }}>{SIMPLE[ph]}</Ui>
+        </View>
       </Glass>
 
-      <Glass style={{ padding: 16, marginTop: 12 }}>
-        <Ui size={16} weight="700" color={c.berry}>What’s normal</Ui>
-        <Ui size={14} style={{ marginTop: 3 }}>{PHASES[ph].normal}</Ui>
-        <Ui size={16} weight="700" color={c.berry} style={{ marginTop: 12 }}>Talk to a doctor if</Ui>
-        <Ui size={14} style={{ marginTop: 3 }}>{PHASES[ph].flag}</Ui>
+      <Glass onPress={() => setMore(!more)} label={more ? 'Hide details' : 'More about this phase'} style={{ flexDirection: 'row', alignItems: 'center', padding: 16, marginTop: 12 }}>
+        <Ui size={16} weight="700" color={c.berry} style={{ flex: 1 }}>{more ? 'Hide details' : 'More about this phase'}</Ui>
+        <View style={{ transform: [{ rotate: more ? '-90deg' : '90deg' }] }}><IconChevron size={18} color={c.berry} /></View>
       </Glass>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-        {PHASE_ORDER.filter((p) => p !== ph).map((p) => <Chip key={p} label={PHASE_COPY[p].name.replace(' Phase', '')} onPress={() => go('phase:' + p)} icon={<PhaseIcon ph={p} size={16} />} />)}
-      </View>
-      <Ui size={12} color={c.inkFaint} style={{ marginTop: 14 }}>{SOURCES}</Ui>
+      {more ? (
+        <View>
+          <Glass style={{ padding: 16, marginTop: 12 }}>
+            <Title size={20}>Your hormones this phase</Title>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
+              {show.map((id) => <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: hormone[id].main }} /><Ui size={13}>{hormone[id].label} ({levelWord(id, here ? day! : Math.round((a + b) / 2), params).toLowerCase()})</Ui></View>)}
+            </View>
+            <View style={{ marginTop: 8 }} onLayout={onLayout}>
+              <HormoneChart params={params} day={here ? day : null} width={w} height={150} from={a === b ? a - 1 : a} to={a === b ? b + 1 : b} show={show} fill axis bands={false} />
+            </View>
+            <Ui size={12} color={c.inkSoft}>Typical pattern, not your measured levels.</Ui>
+          </Glass>
+          <SectionTitle>What’s happening</SectionTitle>
+          {([['Ovary', PHASES[ph].egg], ['Uterine lining', PHASES[ph].uterus], ['Cervical mucus', PHASES[ph].mucus], ['Hormones', PHASES[ph].hormones]] as const).map(([t, body]) => (
+            <Glass key={t} style={{ padding: 14, marginBottom: 10 }}>
+              <Ui size={16} weight="700" color={c.berry}>{t}</Ui>
+              <Ui size={14} style={{ marginTop: 3 }}>{body}</Ui>
+            </Glass>
+          ))}
+          <Glass style={{ padding: 16, marginTop: 6 }}>
+            <Title size={20}>Tips for this phase</Title>
+            {TIPS[ph].map((t) => <View key={t} style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}><IconCheck size={18} color={c.matchaDeep} /><Ui size={15} style={{ flex: 1 }}>{t}</Ui></View>)}
+          </Glass>
+          <Glass style={{ padding: 16, marginTop: 12 }}>
+            <Ui size={16} weight="700" color={c.berry}>What’s normal</Ui>
+            <Ui size={14} style={{ marginTop: 3 }}>{PHASES[ph].normal}</Ui>
+            <Ui size={16} weight="700" color={c.berry} style={{ marginTop: 12 }}>Talk to a doctor if</Ui>
+            <Ui size={14} style={{ marginTop: 3 }}>{PHASES[ph].flag}</Ui>
+          </Glass>
+          <Ui size={12} color={c.inkFaint} style={{ marginTop: 14 }}>{SOURCES}</Ui>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
