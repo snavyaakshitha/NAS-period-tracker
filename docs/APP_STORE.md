@@ -23,7 +23,7 @@ Test through **TestFlight** on a real iPhone first (notifications, Face ID, shar
 
 ## Listing text (draft)
 - **Name:** Monthlies: Period Tracker  *(30-char limit; check availability)*
-- **Subtitle:** Free, private period tracker
+- **Subtitle:** Free, private, no account needed
 - **Promotional text:** See what is happening in your body each day: hormones, lining, egg and more, in a cozy illustrated view. No account. Your data stays on your phone.
 - **Description:** Monthlies explains your cycle in plain language. Scrub through the days of your cycle in the Body View and watch hormones, the uterine lining, the follicle and egg, and cervical mucus change. Log how you feel in about ten seconds and learn why it is common for your phase. Learn each phase (menstrual, follicular, ovulation, luteal), understand late periods with the Delay Decoder, and make a question list for your doctor. Free, with no ads and no account. Your data never leaves your device. Discreet notifications, app lock and decoy PIN included.
   *For cycle awareness and education. Not medical advice, not contraception.*
