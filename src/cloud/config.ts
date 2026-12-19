@@ -4,10 +4,10 @@
 // Fill these in from Firebase console → Project settings → Your apps → (iOS or Web app) → Config.
 export const firebaseConfig = {
   apiKey: '',
-  authDomain: '',
-  projectId: '',
+  authDomain: 'monthlies-project-tracker.firebaseapp.com',
+  projectId: 'monthlies-project-tracker',
   storageBucket: '',
-  messagingSenderId: '',
+  messagingSenderId: '632628006899',
   appId: '',
 };
 
