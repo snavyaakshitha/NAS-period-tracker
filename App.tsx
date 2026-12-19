@@ -1,40 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, SafeAreaView, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { colors } from './src/theme';
 import { StoreProvider, useStore } from './src/state/store';
 import { CloudProvider } from './src/cloud/CloudProvider';
-import { H, ScaleProvider, T } from './src/state/ui';
-import { Onboarding } from './src/screens/Onboarding';
-import { Today } from './src/screens/Today';
+import { ScaleProvider } from './src/state/ui';
 import { CalendarScreen } from './src/screens/Calendar';
 import { Learn } from './src/screens/Learn';
 import { Delay } from './src/screens/Delay';
 import { Insights } from './src/screens/Insights';
 import { Settings } from './src/screens/Settings';
 import { Lock } from './src/screens/Lock';
-import { LogForm } from './src/screens/LogForm';
-import { Card } from './src/components/ui';
-import { effectiveParams, predict } from './src/engine/predict';
-import { gardenState } from './src/engine/cycle';
+import { c } from './src/v2/tokens';
+import { Ui } from './src/v2/type';
+import { IconCalendar, IconToday, IconYou } from './src/v2/icons';
+import { TodayV2 } from './src/v2/TodayV2';
+import { Welcome } from './src/v2/Welcome';
+import { Intro } from './src/v2/Intro';
 import { todayISO } from './src/engine/dates';
 import { syncNotifications } from './src/util/notify';
 import { PhaseId } from './src/engine/cycle';
 
 const TABS = [
-  { id: 'today', label: 'Today', icon: '🍓' },
-  { id: 'calendar', label: 'Calendar', icon: '🗓️' },
-  { id: 'log', label: 'Log', icon: '✏️' },
-  { id: 'learn', label: 'Learn', icon: '🌱' },
-  { id: 'insights', label: 'Insights', icon: '📈' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
-];
+  { id: 'today', label: 'Today', Icon: IconToday },
+  { id: 'calendar', label: 'Calendar', Icon: IconCalendar },
+  { id: 'you', label: 'You', Icon: IconYou },
+] as const;
 
 function Shell() {
   const { data, ready, decoy } = useStore();
   const [tab, setTab] = useState('today');
   const [phase, setPhase] = useState<PhaseId | undefined>();
   const [locked, setLocked] = useState(true);
+  const [welcomed, setWelcomed] = useState(false);
   const scroller = useRef<any>(null);
   const s = data.settings;
 
@@ -49,50 +46,35 @@ function Shell() {
   useEffect(() => { if (ready && !decoy && s.notifications) syncNotifications(data, todayISO()); }, [sig, ready, decoy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (t: string) => {
-    if (t.startsWith('learn:')) { setPhase(t.split(':')[1] as PhaseId); setTab('learn'); } else setTab(t);
+    if (t.startsWith('learn:')) { setPhase(t.split(':')[1] as PhaseId); setTab('learn'); } else setTab(t === 'settings' || t === 'insights' ? 'you' : t === 'log' ? 'today' : t);
     scroller.current?.scrollTo({ y: 0, animated: false });
   };
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.cream }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (s.lockEnabled && locked && !decoy) return <Lock onUnlock={() => setLocked(false)} />;
-  if (!data.onboarded) return <Onboarding />;
+  if (!data.onboarded) return welcomed ? <Intro /> : <Welcome onNext={() => setWelcomed(true)} />;
 
-  const pr = predict(data.profile, todayISO());
-  const params = effectiveParams(data.profile);
-  const logPhase = gardenState(Math.min(pr.cycleDay ?? 1, params.cycleLength), params).phase;
-  const title = s.discreetName ? 'Daily Notes' : 'Monthlies';
+  const old = (node: React.ReactNode) => (
+    <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">{node}</ScrollView>
+  );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }}>
-      <View style={{ paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 34 : 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <T size={24}>{s.discreetName ? '📓' : '🍓'}</T>
-        <H size={20} style={{ flex: 1 }}>{title}</H>
-        <Pressable accessibilityRole="button" accessibilityLabel="Quick hide: lock the app now" onPress={() => { if (s.lockEnabled) setLocked(true); else setTab('settings'); }}>
-          <T size={20}>{s.lockEnabled ? '🔒' : '🔓'}</T>
-        </Pressable>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ height: Platform.OS === 'android' ? 30 : 8 }} />
+      <View style={{ flex: 1 }}>
+        {tab === 'today' && <TodayV2 onLate={() => go('delay')} />}
+        {tab === 'calendar' && old(<CalendarScreen />)}
+        {tab === 'you' && old(<><Insights go={go} /><View style={{ height: 24 }} /><Settings /></>)}
+        {tab === 'learn' && old(<Learn key={phase} initial={phase} go={go} />)}
+        {tab === 'delay' && old(<Delay go={go} />)}
       </View>
-      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        {tab === 'today' && <Today go={go} />}
-        {tab === 'calendar' && <CalendarScreen />}
-        {tab === 'log' && (
-          <View>
-            <H size={26}>Log today</H>
-            <T size={14} color={colors.cocoaSoft} style={{ marginBottom: 10 }}>How are you feeling about it today?</T>
-            <Card><LogForm date={todayISO()} phase={logPhase} /></Card>
-          </View>
-        )}
-        {tab === 'learn' && <Learn key={phase} initial={phase} go={go} />}
-        {tab === 'delay' && <Delay go={go} />}
-        {tab === 'insights' && <Insights go={go} />}
-        {tab === 'settings' && <Settings />}
-      </ScrollView>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.cocoa, paddingBottom: 6 }}>
-        {TABS.map((t) => {
-          const on = tab === t.id || (t.id === 'learn' && tab === 'delay');
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 6, paddingBottom: 4 }}>
+        {TABS.map(({ id, label, Icon }) => {
+          const on = tab === id || (id === 'today' && (tab === 'learn' || tab === 'delay'));
           return (
-            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} onPress={() => { setPhase(undefined); go(t.id); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, minHeight: 52, backgroundColor: on ? colors.matcha + '66' : 'transparent' }}>
-              <T size={20}>{t.icon}</T>
-              <T size={11} weight={on ? 'bold' : 'regular'}>{t.label}</T>
+            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setPhase(undefined); go(id); }} style={{ flex: 1, alignItems: 'center', minHeight: 50, justifyContent: 'center', gap: 3 }}>
+              <Icon size={24} color={on ? c.ink : c.inkFaint} />
+              <Ui size={11} color={on ? c.ink : c.inkFaint} weight={on ? '600' : '400'}>{label}</Ui>
             </Pressable>
           );
         })}
