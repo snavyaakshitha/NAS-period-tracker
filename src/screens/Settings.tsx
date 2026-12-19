@@ -1,0 +1,113 @@
+import React, { useState } from 'react';
+import { Alert, Platform, TextInput, View } from 'react-native';
+import { colors, radius } from '../theme';
+import { H, T } from '../state/ui';
+import { Btn, Card, Notice, Pill, Row, Stepper, Toggle } from '../components/ui';
+import { hashPin, useStore } from '../state/store';
+import { exportJSON } from '../engine/insights';
+import { shareText } from '../util/share';
+import { syncNotifications } from '../util/notify';
+import { todayISO } from '../engine/dates';
+
+export function Settings() {
+  const { data, update, wipe } = useStore();
+  const s = data.settings;
+  const set = (patch: Partial<typeof s>) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
+  const [pin, setPin] = useState('');
+  const [decoy, setDecoy] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const applyNotif = async (next: Partial<typeof s>) => {
+    const merged = { ...data, settings: { ...s, ...next } };
+    set(next);
+    const r = await syncNotifications(merged, todayISO());
+    setMsg(r === 'denied' ? 'Notifications are blocked in your device settings.' : r === 'unsupported' ? 'Notifications work in the phone app. They are not available in the browser.' : next.notifications ? 'Reminders scheduled for the next 4 weeks.' : '');
+  };
+
+  const confirmWipe = async () => {
+    const run = async () => { const ok = await wipe(); setMsg(ok ? 'Deleted. We checked: nothing is left on this device.' : 'Something could not be deleted.'); };
+    if (Platform.OS === 'web') { if ((globalThis as any).confirm?.('Delete ALL your data on this device? This cannot be undone.')) run(); return; }
+    Alert.alert('Delete everything?', 'All logs and settings on this device will be erased. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
+  };
+
+  const hrs = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`;
+
+  return (
+    <View>
+      <H size={26}>Settings</H>
+
+      <Card style={{ marginTop: 12 }}>
+        <H size={18}>Notifications</H>
+        <Toggle label="Phase-aware check-ins" hint="A gentle note on key days, like when your phase changes." value={s.notifications} onChange={(v) => applyNotif({ notifications: v })} />
+        <Toggle label="Neutral text" hint="Shows 'Daily check-in' so nothing private appears on a lock screen." value={s.neutralNotifications} onChange={(v) => applyNotif({ neutralNotifications: v })} />
+        <T size={14} weight="bold" style={{ marginTop: 8 }}>Send around {hrs(s.notifyHour)}</T>
+        <View style={{ marginTop: 6 }}><Stepper value={s.notifyHour} onChange={(v) => applyNotif({ notifyHour: v })} min={0} max={23} unit="h" /></View>
+        <T size={14} weight="bold" style={{ marginTop: 14 }}>Quiet hours: {hrs(s.quietStart)} to {hrs(s.quietEnd)}</T>
+        <Row gap={14}>
+          <View style={{ marginTop: 6 }}><Stepper value={s.quietStart} onChange={(v) => applyNotif({ quietStart: v })} min={0} max={23} unit="h start" /></View>
+          <View style={{ marginTop: 6 }}><Stepper value={s.quietEnd} onChange={(v) => applyNotif({ quietEnd: v })} min={0} max={23} unit="h end" /></View>
+        </Row>
+        {msg ? <Notice>{msg}</Notice> : null}
+      </Card>
+
+      <Card>
+        <H size={18}>Discretion and lock</H>
+        <Toggle label="Discreet name in the app" hint="Header shows 'Daily Notes'." value={s.discreetName} onChange={(v) => set({ discreetName: v })} />
+        <T size={13} color={colors.cocoaSoft}>Neutral launcher icon: set during the app build (see the README). Notifications never show cycle details unless you switch neutral text off.</T>
+        <T size={14} weight="bold" style={{ marginTop: 14 }}>App lock PIN (4 to 8 digits)</T>
+        <PinInput value={pin} onChange={setPin} label="PIN" />
+        <T size={14} weight="bold" style={{ marginTop: 10 }}>Decoy PIN (optional)</T>
+        <T size={13} color={colors.cocoaSoft}>Opens a separate, empty-looking profile. Useful on a shared device.</T>
+        <PinInput value={decoy} onChange={setDecoy} label="Decoy PIN" />
+        <View style={{ marginTop: 10, flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Btn small label={s.lockEnabled ? 'Update lock' : 'Turn on lock'} disabled={!/^\d{4,8}$/.test(pin) || (!!decoy && (!/^\d{4,8}$/.test(decoy) || decoy === pin))} onPress={() => { set({ lockEnabled: true, pinHash: hashPin(pin), decoyPinHash: decoy ? hashPin(decoy) : null }); setPin(''); setDecoy(''); setMsg('Lock is on. The app will ask for your PIN when opened.'); }} />
+          {s.lockEnabled ? <Btn small kind="ghost" label="Turn off lock" onPress={() => { set({ lockEnabled: false, pinHash: null, decoyPinHash: null, biometric: false }); setMsg('Lock is off.'); }} /> : null}
+        </View>
+        {s.lockEnabled ? <Toggle label="Use Face ID / fingerprint" value={s.biometric} onChange={(v) => set({ biometric: v })} /> : null}
+        <T size={12} color={colors.cocoaSoft} style={{ marginTop: 8 }}>The lock hides the app. Data on your device is not encrypted by this app, so also use your phone's own passcode.</T>
+      </Card>
+
+      <Card>
+        <H size={18}>Accessibility</H>
+        <T size={14} weight="bold">Text size</T>
+        <Row>{[1, 1.15, 1.3, 1.5].map((v) => <Pill key={v} label={v === 1 ? 'Normal' : `${Math.round(v * 100)}%`} selected={s.textScale === v} onPress={() => set({ textScale: v })} />)}</Row>
+        <Toggle label="Reduce motion" hint="Stops the garden's breathing and drifting." value={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
+        <Toggle label="Plain-language mode" hint="Shorter explanations everywhere." value={s.plainLanguage} onChange={(v) => set({ plainLanguage: v })} />
+      </Card>
+
+      <Card>
+        <H size={18}>About you</H>
+        <T size={14} color={colors.cocoaSoft}>Optional. Only changes wording.</T>
+        <TextInput accessibilityLabel="Words you like for yourself" placeholder="Words you like for yourself (optional)" placeholderTextColor={colors.cocoaSoft} value={s.gender} onChangeText={(gender) => set({ gender })}
+          style={{ borderWidth: 2, borderColor: colors.oat, borderRadius: radius.md, padding: 12, fontSize: 16, marginTop: 8, color: colors.cocoa, backgroundColor: colors.cream }} />
+        <T size={14} weight="bold" style={{ marginTop: 14 }}>Cycle settings</T>
+        <T size={13} color={colors.cocoaSoft}>Typical cycle length (used until you have enough logs)</T>
+        <View style={{ marginTop: 6 }}><Stepper value={data.profile.typicalCycle ?? 28} onChange={(n) => update((d) => ({ ...d, profile: { ...d.profile, typicalCycle: n } }))} min={21} max={45} unit="days" /></View>
+        <Toggle label="My cycles are irregular" hint="Widens prediction windows." value={data.profile.irregular} onChange={(v) => update((d) => ({ ...d, profile: { ...d.profile, irregular: v } }))} />
+        <T size={13} weight="bold" style={{ marginTop: 8 }}>Condition presets</T>
+        <Row>{[['pcos', 'PCOS'], ['endo', 'Endometriosis'], ['peri', 'Perimenopause'], ['postpartum', 'Postpartum']].map(([id, l]) => (
+          <Pill key={id} label={l} selected={s.conditions.includes(id)} onPress={() => set({ conditions: s.conditions.includes(id) ? s.conditions.filter((c) => c !== id) : [...s.conditions, id] })} />
+        ))}</Row>
+      </Card>
+
+      <Card>
+        <H size={18}>Your data</H>
+        <T size={14} color={colors.cocoaSoft}>Everything lives on this device. Nothing is sent anywhere. No ads, no accounts, no analytics.</T>
+        <View style={{ marginTop: 10, flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Btn small kind="matcha" label="Export my data (JSON)" onPress={() => shareText('my-cycle-data.json', exportJSON(data), 'My data')} />
+          <Btn small kind="danger" label="Delete all my data" onPress={confirmWipe} />
+        </View>
+      </Card>
+
+      <Card tint={colors.cream}>
+        <H size={18}>About this app</H>
+        <T size={14}>Free forever. Made for cycle awareness and education. It does not diagnose, treat or prevent any condition, and it is not contraception or fertility treatment. Predictions are ranges. If something worries you, please see a clinician.</T>
+      </Card>
+    </View>
+  );
+}
+
+function PinInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return <TextInput accessibilityLabel={label} value={value} onChangeText={(v) => onChange(v.replace(/\D/g, '').slice(0, 8))} secureTextEntry keyboardType="number-pad" placeholder="••••" placeholderTextColor={colors.cocoaSoft}
+    style={{ borderWidth: 2, borderColor: colors.oat, borderRadius: radius.md, padding: 12, fontSize: 18, marginTop: 6, color: colors.cocoa, backgroundColor: colors.cream, maxWidth: 200 }} />;
+}

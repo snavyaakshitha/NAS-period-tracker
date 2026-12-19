@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { adjustHour, planNotifications } from '../src/engine/notifyPlan';
+import { DEFAULT_DATA } from '../src/state/types';
+assert.equal(adjustHour(22, 21, 8), 8);
+assert.equal(adjustHour(9, 21, 8), 9);
+assert.equal(adjustHour(3, 21, 8), 8);
+const data = { ...DEFAULT_DATA, profile: { ...DEFAULT_DATA.profile, periodStarts: ['2026-12-01'], typicalCycle: 28 } };
+const plan = planNotifications(data, '2026-12-10');
+assert.ok(plan.length >= 3);
+assert.ok(plan.every((n) => n.hour >= 8 && n.hour < 21));
+assert.ok(plan.every((n) => n.title === 'Daily check-in'), 'neutral by default');
+const plan2 = planNotifications({ ...data, settings: { ...data.settings, neutralNotifications: false } }, '2026-12-10');
+assert.ok(plan2.some((n) => /Progesterone|Fertile|Estrogen|lining|period yet/i.test(n.title + n.body)));
+console.log('notify tests passed');

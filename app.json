@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Strawberry Matcha",
+    "slug": "strawberry-matcha-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFF7EA",
+    "splash": { "backgroundColor": "#FFF7EA" },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.strawberrymatcha.tracker", "infoPlist": { "NSFaceIDUsageDescription": "Unlock the app with Face ID." } },
+    "android": { "package": "app.strawberrymatcha.tracker", "adaptiveIcon": { "backgroundColor": "#FFF7EA", "foregroundImage": "./assets/android-icon-foreground.png" }, "predictiveBackGestureEnabled": false },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "plugins": ["expo-notifications", "expo-local-authentication"]
+  }
+}

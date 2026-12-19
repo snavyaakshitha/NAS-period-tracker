@@ -1,0 +1,30 @@
+# Strawberry Matcha: a free, private period tracker
+
+Explains your cycle day by day, with a living "Inner Garden" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
+
+```bash
+npm install --legacy-peer-deps
+npm run web        # or: npm run ios / npm run android
+npm test           # engine + notification-plan tests
+npm run typecheck
+```
+
+## What is in it
+- **Onboarding** with no account; gender, goals and condition presets are optional.
+- **Today**: body-weather card, Inner Garden, "How are you feeling about it today?" quick log, plain-language "what is happening today".
+- **Inner Garden** (`src/engine/cycle.ts` + `src/components/Scene.tsx`, `Tides.tsx`, `Scrubber.tsx`): deterministic `gardenState(day, params)`; day scrubber eases all layers; tap uterus, ovary, egg, cervix or a hormone ribbon for an explanation.
+- **Calendar** with phase bands, dashed predicted-period window, projected days faded, logged markers.
+- **Logging** (flow, mood, symptoms, pain, energy, sleep, cravings, discharge, meds, note) with a "common in this phase because…" response.
+- **Phase pages** for menstrual, follicular, ovulation, luteal; **Delay Decoder**; **Insights** and a doctor question-list export.
+- **Notifications** (phone app): phase-aware, neutral text by default, quiet hours, 4-week schedule rebuilt when data changes.
+- **Discretion**: PIN lock, optional biometrics, decoy PIN (separate empty profile), discreet in-app name, quick-lock button.
+- **Accessibility**: text scale, reduce motion, plain-language mode, labelled controls, adjustable scrubber.
+- **Data**: JSON export (PIN hashes excluded); delete-all with a read-back check.
+
+## Honest notes and gaps
+- **Rendering stack.** The spec suggested React Three Fiber + Skia. This build uses `react-native-svg` with a requestAnimationFrame clock, which runs on iOS, Android and web with one code path and is easy to test. A GL/Skia scene could replace `Scene.tsx` without touching the engine.
+- **Storage.** AsyncStorage (JSON) rather than SQLite, to keep the web target simple. Data is not encrypted at rest; the PIN lock hides the app but is not encryption.
+- **Neutral launcher icon** needs native alternate-icon configuration at build time. Only the in-app discreet name and neutral notification text are implemented.
+- **Not yet verified on a device.** Verified: type-check, engine/notification tests, web export, and manual browser walkthrough. Notifications, biometrics and sharing on iOS/Android are untested here.
+- **Content** is written for education and should get a clinician review before release. Localization/RTL: strings are plain and short, but are not yet extracted into a translation layer.
+- The app does not diagnose, is not contraception, and shows predictions as ranges.
