@@ -4,7 +4,6 @@ import { StatusBar } from 'expo-status-bar';
 import { StoreProvider, useStore } from './src/state/store';
 import { CloudProvider } from './src/cloud/CloudProvider';
 import { ScaleProvider } from './src/state/ui';
-import { Learn } from './src/screens/Learn';
 import { Delay } from './src/screens/Delay';
 import { Insights } from './src/screens/Insights';
 import { Settings } from './src/screens/Settings';
@@ -17,6 +16,8 @@ import { Home } from './src/v3/Home';
 import { LogToday } from './src/v3/LogToday';
 import { CalendarV3 } from './src/v3/Calendar';
 import { Wellness } from './src/v3/Wellness';
+import { CycleInsight, HormoneDetail, PhaseDetail } from './src/v3/CycleInsight';
+import { HormoneId } from './src/v3/tokens';
 import { Welcome } from './src/v2/Welcome';
 import { Intro } from './src/v2/Intro';
 import { InstallGuide } from './src/v2/InstallGuide';
@@ -32,12 +33,13 @@ const TABS = [
   { id: 'insights', label: 'Insights', Icon: IconInsights },
   { id: 'you', label: 'You', Icon: IconYou },
 ] as const;
+const MAIN = ['home', 'calendar', 'insights', 'you'];
 const TITLES: Record<string, string> = { you: 'You' }; // the other older screens carry their own titles
 
 function Shell() {
   const { data, ready, decoy } = useStore();
-  const [tab, setTab] = useState('home');
-  const [phase, setPhase] = useState<PhaseId | undefined>();
+  const [tab, setTab] = useState('home'); // a main tab, or a screen opened from one (e.g. phase:luteal)
+  const [hist, setHist] = useState<string[]>([]);
   const [logDate, setLogDate] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [locked, setLocked] = useState(true);
@@ -60,10 +62,14 @@ function Shell() {
 
   const go = (t: string) => {
     if (t === 'log' || t.startsWith('log:')) { setLogDate(t.split(':')[1] ?? todayISO()); return; }
-    if (t.startsWith('learn:')) { setPhase(t.split(':')[1] as PhaseId); setTab('learn'); }
-    else { setPhase(undefined); setTab(t === 'settings' ? 'you' : t === 'today' ? 'home' : t); }
+    const to = t === 'settings' ? 'you' : t === 'today' ? 'home' : t === 'learn' ? 'cycle' : t.startsWith('learn:') ? 'phase:' + t.slice(6) : t;
+    if (MAIN.includes(to)) setHist([]); else setHist((h) => [...h, tab]);
+    setTab(to);
     scroller.current?.scrollTo({ y: 0, animated: false });
   };
+
+  const back = () => { setTab(hist[hist.length - 1] ?? 'home'); setHist((h) => h.slice(0, -1)); scroller.current?.scrollTo({ y: 0, animated: false }); };
+  const [route, arg] = tab.split(':');
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (offerInstall) return <InstallGuide onSkip={() => { skipInstall(); setOfferInstall(false); }} />;
@@ -71,9 +77,9 @@ function Shell() {
   if (!data.onboarded) return welcomed ? <Intro /> : <Welcome onNext={() => setWelcomed(true)} />;
 
   // Screens not redesigned yet keep their content, inside the new frame.
-  const old = (node: React.ReactNode, back?: string) => (
+  const old = (node: React.ReactNode, withBack?: boolean) => (
     <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      {TITLES[tab] || back ? <Header title={TITLES[tab] ?? ''} onBack={back ? () => go(back) : undefined} /> : <View style={{ height: 12 }} />}
+      {TITLES[tab] || withBack ? <Header title={TITLES[tab] ?? ''} onBack={withBack ? back : undefined} /> : <View style={{ height: 12 }} />}
       {node}
     </ScrollView>
   );
@@ -92,9 +98,11 @@ function Shell() {
               {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} />}
               {tab === 'insights' && old(<Insights go={go} />)}
               {tab === 'you' && old(<Settings />)}
-              {tab === 'learn' && old(<Learn key={phase} initial={phase} go={go} />, 'home')}
-              {tab === 'delay' && old(<Delay go={go} />, 'home')}
-              {tab === 'wellness' && <Wellness onBack={() => go('home')} />}
+              {route === 'cycle' && <CycleInsight initial={(arg as any) || 'cycle'} go={go} onBack={back} onTab={(t) => setTab('cycle:' + t)} />}
+              {route === 'phase' && <PhaseDetail key={tab} ph={arg as PhaseId} go={go} onBack={back} />}
+              {route === 'hormone' && <HormoneDetail key={tab} id={arg as HormoneId} onBack={back} />}
+              {tab === 'delay' && old(<Delay go={go} />, true)}
+              {tab === 'wellness' && <Wellness onBack={back} />}
             </View>
             <Glass strong style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 28 }}>
               {TABS.map(({ id, label, Icon }) => {
@@ -108,7 +116,7 @@ function Shell() {
                     </Pressable>
                   );
                 }
-                const on = tab === id || (id === 'home' && ['learn', 'delay', 'wellness'].includes(tab));
+                const on = tab === id || (id === 'home' && !MAIN.includes(tab) && (hist[0] ?? 'home') === 'home') || (id !== 'home' && !MAIN.includes(tab) && hist[0] === id);
                 return (
                   <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => go(id)}
                     style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, borderRadius: 20, backgroundColor: on ? 'rgba(243,201,211,0.75)' : 'transparent' }}>

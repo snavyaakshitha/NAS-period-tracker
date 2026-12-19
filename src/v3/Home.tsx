@@ -86,7 +86,7 @@ export function Home({ go }: { go: Go }) {
 
       {day != null ? (
         <View style={{ marginTop: 16 }}>
-          <HormonesToday params={params} day={shown} label={pick == null ? 'Hormones today' : `Hormones on day ${shown}`} onPress={() => go('learn')} />
+          <HormonesToday params={params} day={shown} label={pick == null ? 'Hormones today' : `Hormones on day ${shown}`} onPress={() => go('cycle:hormones')} />
         </View>
       ) : null}
 
@@ -106,8 +106,8 @@ export function Home({ go }: { go: Go }) {
       <SectionTitle>Explore</SectionTitle>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Tile label={'Log\nToday'} icon={<IconLog size={30} />} onPress={() => go('log')} />
-        <Tile label={'My Cycle\nInsights'} icon={<IconUterus size={30} />} onPress={() => go('learn')} />
-        <Tile label={'Hormones\n& Trends'} icon={<IconChart size={30} />} onPress={() => go('insights')} />
+        <Tile label={'My Cycle\nInsights'} icon={<IconUterus size={30} />} onPress={() => go('cycle')} />
+        <Tile label={'Hormones\n& Trends'} icon={<IconChart size={30} />} onPress={() => go('cycle:hormones')} />
         <Tile label={'Health &\nWellness'} icon={<IconDumbbell size={30} />} onPress={() => go('wellness')} />
       </View>
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, PixelRatio, Pressable, Text, View, ViewStyle, StyleProp } from 'react-native';
+import { IconUterus } from '../v3/icons';
 import { ART, ArtEntry, ArtId, artFile, Hotspot, PhaseKey } from './registry';
 
 /**
@@ -20,10 +21,11 @@ export function Art({ id, phase, width, style, onHotspot, selected, showSpots = 
         <Image source={{ uri }} accessibilityLabel={e.alt} resizeMode="contain" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' } as any} />
       ) : (
         <View accessible accessibilityLabel={e.alt} style={{ position: 'absolute', inset: 0, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' } as any}>
-          <Text style={{ color: 'rgba(122,36,64,0.45)', fontSize: 12 }}>{e.file}</Text>
+          <IconUterus size={56} color="rgba(142,36,69,0.25)" />
+          <Text style={{ color: 'rgba(122,36,64,0.5)', fontSize: 13, textAlign: 'center', paddingHorizontal: 16, marginTop: 6 }}>Illustration coming soon</Text>
         </View>
       )}
-      {showSpots && onHotspot && e.hotspots?.map((h, i) => (
+      {e.ready && showSpots && onHotspot && e.hotspots?.map((h, i) => (
         <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.label} onPress={() => onHotspot(h)} hitSlop={10}
           style={{ position: 'absolute', left: `${h.x * 100}%`, top: `${h.y * 100}%`, width: 28, height: 28, marginLeft: -14, marginTop: -14, borderRadius: 14,
             backgroundColor: selected === h.id ? '#8E2445' : 'rgba(255,255,255,0.85)', borderWidth: 1.5, borderColor: '#8E2445', alignItems: 'center', justifyContent: 'center' }}>
