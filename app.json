@@ -7,10 +7,41 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFF7EA",
-    "splash": { "backgroundColor": "#FFF7EA" },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "app.strawberrymatcha.tracker", "infoPlist": { "NSFaceIDUsageDescription": "Unlock the app with Face ID." } },
-    "android": { "package": "app.strawberrymatcha.tracker", "adaptiveIcon": { "backgroundColor": "#FFF7EA", "foregroundImage": "./assets/android-icon-foreground.png" }, "predictiveBackGestureEnabled": false },
-    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
-    "plugins": ["expo-notifications", "expo-local-authentication"]
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF7EA"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.strawberrymatcha.tracker",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.strawberrymatcha.tracker",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7EA",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-notifications",
+      "expo-local-authentication"
+    ],
+    "description": "A free, private cycle companion that explains what is happening in your body each day."
   }
 }
