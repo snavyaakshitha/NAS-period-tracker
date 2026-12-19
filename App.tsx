@@ -16,6 +16,8 @@ import { IconCalendar, IconToday, IconYou } from './src/v2/icons';
 import { TodayV2 } from './src/v2/TodayV2';
 import { Welcome } from './src/v2/Welcome';
 import { Intro } from './src/v2/Intro';
+import { InstallGuide } from './src/v2/InstallGuide';
+import { shouldOfferInstall, skipInstall } from './src/util/pwa';
 import { todayISO } from './src/engine/dates';
 import { syncNotifications } from './src/util/notify';
 import { PhaseId } from './src/engine/cycle';
@@ -32,6 +34,7 @@ function Shell() {
   const [phase, setPhase] = useState<PhaseId | undefined>();
   const [locked, setLocked] = useState(true);
   const [welcomed, setWelcomed] = useState(false);
+  const [offerInstall, setOfferInstall] = useState(shouldOfferInstall);
   const scroller = useRef<any>(null);
   const s = data.settings;
 
@@ -51,6 +54,7 @@ function Shell() {
   };
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (offerInstall) return <InstallGuide onSkip={() => { skipInstall(); setOfferInstall(false); }} />;
   if (s.lockEnabled && locked && !decoy) return <Lock onUnlock={() => setLocked(false)} />;
   if (!data.onboarded) return welcomed ? <Intro /> : <Welcome onNext={() => setWelcomed(true)} />;
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { c, r } from './tokens';
 import { Say, Ui } from './type';
 import { Chip, Primary } from './ui';
@@ -20,7 +20,7 @@ const ASK: Record<Exclude<Step, 'pick'>, string> = {
 /** Setup as a short conversation: one question at a time, tap to answer. */
 export function Intro() {
   const { update } = useStore();
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: 'app', text: 'Hi, I’m Monthlies. Three quick questions and you’re in.' }, { from: 'app', text: ASK.last }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ from: 'app', text: 'Hi, I’m Monthlies. A few quick questions and you’re in.' }, { from: 'app', text: ASK.last }]);
   const [step, setStep] = useState<Step>('last');
   const [ago, setAgo] = useState<number | null>(null);
   const [pickAgo, setPickAgo] = useState(10);
@@ -36,13 +36,16 @@ export function Intro() {
   };
   const answerLast = (n: number | null, label: string) => { setAgo(n); say(label, 'length'); };
   const answerLen = (n: number | null, label: string) => { setLen(n); say(label, 'conditions'); };
-  const answerConds = (list: string[], label: string) => { setConds(list); say(label, 'nudges'); };
-  const finish = (nudges: boolean) => {
-    say(nudges ? 'Yes please' : 'Not now', 'done');
+  const answerConds = (list: string[], label: string) => {
+    setConds(list);
+    if (Platform.OS === 'web') { say(label, 'done'); save(list, false); } else say(label, 'nudges');
+  };
+  const finish = (nudges: boolean) => { say(nudges ? 'Yes please' : 'Not now', 'done'); save(conds, nudges); };
+  const save = (condList: string[], nudges: boolean) => {
     setTimeout(() => update((d) => ({
       ...d, onboarded: true,
-      profile: { ...d.profile, periodStarts: ago != null ? Array.from(new Set([...d.profile.periodStarts, addDays(todayISO(), -ago)])).sort() : d.profile.periodStarts, typicalCycle: len, irregular: conds.includes('pcos') || conds.includes('peri') },
-      settings: { ...d.settings, conditions: conds, notifications: nudges, neutralNotifications: true },
+      profile: { ...d.profile, periodStarts: ago != null ? Array.from(new Set([...d.profile.periodStarts, addDays(todayISO(), -ago)])).sort() : d.profile.periodStarts, typicalCycle: len, irregular: condList.includes('pcos') || condList.includes('peri') },
+      settings: { ...d.settings, conditions: condList, notifications: nudges, neutralNotifications: true },
     })), 1400);
   };
 

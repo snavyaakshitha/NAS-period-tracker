@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
-import { Auth, OAuthProvider, User, createUserWithEmailAndPassword, deleteUser, getAuth, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { Auth, OAuthProvider, User, browserLocalPersistence, createUserWithEmailAndPassword, deleteUser, getAuth, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { Firestore, deleteDoc, doc, getDoc, initializeFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -16,7 +16,11 @@ function init() {
   if (!cloudConfigured) return null;
   if (!app) {
     app = getApps()[0] ?? initializeApp(firebaseConfig);
-    if (Platform.OS === 'web') auth = getAuth(app);
+    if (Platform.OS === 'web') {
+      // Email sign-in only on the web: skipping the popup helper avoids loading Google's sign-in iframe script.
+      try { auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }); }
+      catch { auth = getAuth(app); }
+    }
     else {
       // Metro resolves firebase/auth to its React Native build, which exports this. Keeps you signed in across launches.
       const { getReactNativePersistence } = require('firebase/auth') as { getReactNativePersistence: (s: unknown) => any };

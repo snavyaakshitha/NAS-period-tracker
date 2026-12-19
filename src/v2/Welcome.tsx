@@ -36,9 +36,15 @@ export function Welcome({ onNext }: { onNext: () => void }) {
           <EmailForm onSignedIn={() => setWaiting(true)} />
         ) : (
           <>
-            {Platform.OS === 'ios' && cloud.configured ? <AppleNativeButton onPress={apple} /> : <Primary dark label="Continue with Apple" icon={<IconApple size={19} />} onPress={apple} />}
-            <View style={{ height: 10 }} />
-            <Primary outline label="Continue with email" onPress={() => setUseEmail(true)} />
+            {Platform.OS === 'web' ? (
+              <Primary label="Continue with email" onPress={() => setUseEmail(true)} />
+            ) : (
+              <>
+                {Platform.OS === 'ios' && cloud.configured ? <AppleNativeButton onPress={apple} /> : <Primary dark label="Continue with Apple" icon={<IconApple size={19} />} onPress={apple} />}
+                <View style={{ height: 10 }} />
+                <Primary outline label="Continue with email" onPress={() => setUseEmail(true)} />
+              </>
+            )}
             <Ui size={13} color={c.inkSoft} style={{ textAlign: 'center', marginTop: 12 }}>Your data is backed up privately, so it comes back if you reinstall or change phones.</Ui>
             {cloud.error ? <Ui size={13} color={c.rose} style={{ textAlign: 'center', marginTop: 8 }}>{cloud.error}</Ui> : null}
           </>

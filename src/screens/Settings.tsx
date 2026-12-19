@@ -9,6 +9,7 @@ import { shareText } from '../util/share';
 import { syncNotifications } from '../util/notify';
 import { todayISO } from '../engine/dates';
 import { EmailForm } from '../v2/EmailForm';
+import { confirmWeb } from '../util/pwa';
 import { useCloud } from '../cloud/CloudProvider';
 
 export function Settings() {
@@ -33,8 +34,9 @@ export function Settings() {
       const ok = await wipe();
       setMsg(ok ? (cloud.signedIn ? 'Deleted from this phone and from your cloud backup.' : 'Deleted. We checked: nothing is left on this device.') : 'Something could not be deleted.');
     };
-    if (Platform.OS === 'web') { if ((globalThis as any).confirm?.('Delete ALL your data on this device? This cannot be undone.')) run(); return; }
-    Alert.alert('Delete everything?', cloud.signedIn ? 'All logs and settings on this phone and in your cloud backup will be erased, and your backup account closed. This cannot be undone.' : 'All logs and settings on this device will be erased. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
+    const msg = cloud.signedIn ? 'All logs and settings on this phone and in your cloud backup will be erased, and your backup account closed. This cannot be undone.' : 'All logs and settings on this device will be erased. This cannot be undone.';
+    if (Platform.OS === 'web') { if (confirmWeb('Delete everything?\n\n' + msg)) run(); return; }
+    Alert.alert('Delete everything?', msg, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
   };
 
   const hrs = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`;
@@ -110,8 +112,8 @@ export function Settings() {
         ) : (
           <View>
             <T size={15} style={{ marginTop: 4 }}>Sign in so your data comes back if you delete the app or change phones.</T>
-            <View style={{ marginTop: 10 }}><Btn small label="Continue with Apple" onPress={() => cloud.signIn()} /></View>
-            <View style={{ marginTop: 12 }}><T size={13} color={colors.cocoaSoft} style={{ marginBottom: 6 }}>Or use email:</T><EmailForm /></View>
+            {Platform.OS !== 'web' ? <View style={{ marginTop: 10 }}><Btn small label="Continue with Apple" onPress={() => cloud.signIn()} /></View> : null}
+            <View style={{ marginTop: 12 }}><T size={13} color={colors.cocoaSoft} style={{ marginBottom: 6 }}>{Platform.OS === 'web' ? 'Sign in with email:' : 'Or use email:'}</T><EmailForm /></View>
             {cloud.error ? <Notice>{cloud.error}</Notice> : null}
           </View>
         )}

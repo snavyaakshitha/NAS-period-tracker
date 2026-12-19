@@ -4,6 +4,7 @@ import { Platform, Share } from 'react-native';
 export async function shareText(filename: string, text: string, title = 'Export'): Promise<void> {
   if (Platform.OS === 'web') {
     const g: any = globalThis;
+    if (g.navigator?.share) { try { await g.navigator.share({ title, text }); return; } catch (e: any) { if (e?.name === 'AbortError') return; } }
     try {
       const blob = new g.Blob([text], { type: 'text/plain;charset=utf-8' });
       const url = g.URL.createObjectURL(blob);
