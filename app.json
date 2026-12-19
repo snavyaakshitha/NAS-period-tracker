@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Cycle Notes",
-    "slug": "cycle-notes",
+    "name": "Due",
+    "slug": "due-period-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.cyclenotes.tracker",
+      "bundleIdentifier": "app.duetracker.app",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,7 +25,7 @@
       }
     },
     "android": {
-      "package": "app.cyclenotes.tracker",
+      "package": "app.duetracker.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFF7EA",
         "foregroundImage": "./assets/android-icon-foreground.png"
