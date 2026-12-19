@@ -16,6 +16,7 @@ import { Home } from './src/v3/Home';
 import { LogToday } from './src/v3/LogToday';
 import { CalendarV3 } from './src/v3/Calendar';
 import { Wellness } from './src/v3/Wellness';
+import { Body, LessonScreen } from './src/v3/Body';
 import { CycleInsight, HormoneDetail, PhaseDetail } from './src/v3/CycleInsight';
 import { HormoneId } from './src/v3/tokens';
 import { Welcome } from './src/v2/Welcome';
@@ -99,6 +100,8 @@ function Shell() {
               {tab === 'insights' && old(<Insights go={go} />)}
               {tab === 'you' && old(<Settings />)}
               {route === 'cycle' && <CycleInsight initial={(arg as any) || 'cycle'} go={go} onBack={back} onTab={(t) => setTab('cycle:' + t)} />}
+              {route === 'body' && <Body initial={(arg as any) || 'explore'} go={go} onBack={back} onTab={(t) => setTab('body:' + t)} />}
+              {route === 'lesson' && <LessonScreen key={tab} id={arg} go={go} onBack={back} />}
               {route === 'phase' && <PhaseDetail key={tab} ph={arg as PhaseId} go={go} onBack={back} />}
               {route === 'hormone' && <HormoneDetail key={tab} id={arg as HormoneId} onBack={back} />}
               {tab === 'delay' && old(<Delay go={go} />, true)}

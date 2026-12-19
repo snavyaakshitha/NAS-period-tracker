@@ -38,7 +38,7 @@ export function CycleInsight({ initial = 'cycle', go, onBack, onTab }: { initial
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <Header title="Cycle Insight" onBack={onBack} right={<Pressable accessibilityRole="button" accessibilityLabel="About these estimates" onPress={() => setAbout(true)} hitSlop={8}><IconInfo size={26} color={c.ink} /></Pressable>} />
       <Segmented<Tab> value={tab} onChange={setTab} items={[{ id: 'cycle', label: 'My Cycle' }, { id: 'hormones', label: 'Hormones' }, { id: 'body', label: 'Body' }]} />
-      {tab === 'cycle' ? <MyCycle go={go} /> : tab === 'hormones' ? <HormonesTab go={go} /> : <BodyTab />}
+      {tab === 'cycle' ? <MyCycle go={go} /> : tab === 'hormones' ? <HormonesTab go={go} /> : <BodyTab go={go} />}
       <Sheet visible={about} onClose={() => setAbout(false)} title="How this works">
         <Glass style={{ padding: 16, gap: 8 }}>
           <Ui size={15}>Phases are worked out from the dates of your periods and your average cycle length. Ovulation is estimated by counting back about 14 days from your expected next period, never by assuming day 14.</Ui>
@@ -174,7 +174,7 @@ function partText(id: (typeof PARTS)[number]['id'], ph: PhaseId, day: number, p:
   return PHASES[ph].mucus;
 }
 
-function BodyTab() {
+function BodyTab({ go }: { go: Go }) {
   const { params, day } = useCycle();
   const [part, setPart] = useState<(typeof PARTS)[number]['id']>('uterus');
   const d = day ?? 1; const ph = phaseOf(d, params);
@@ -189,7 +189,15 @@ function BodyTab() {
         <Ui size={13} weight="600" color={phaseTone[ph].deep} style={{ marginTop: 2 }}>Today · {PHASE_COPY[ph].name}</Ui>
         <Ui size={15} style={{ marginTop: 8 }}>{partText(part, ph, d, params)}</Ui>
       </Glass>
-      <Ui size={12} color={c.inkFaint} style={{ marginTop: 10 }}>Sizes are typical ranges, not measurements of your body. A fuller body explorer with lessons and FAQs is coming in the next update.</Ui>
+      <Ui size={12} color={c.inkFaint} style={{ marginTop: 10 }}>Sizes are typical ranges, not measurements of your body.</Ui>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+        {([['Explore', 'body'], ['Learn', 'body:learn'], ['FAQs', 'body:faqs']] as const).map(([l, to]) => (
+          <Glass key={to} onPress={() => go(to)} label={`Body: ${l}`} style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
+            <Ui size={15} weight="700" color={c.berry}>{l}</Ui>
+            <Ui size={12} color={c.inkSoft}>{l === 'Explore' ? 'Every part' : l === 'Learn' ? '13 lessons' : '20 questions'}</Ui>
+          </Glass>
+        ))}
+      </View>
     </View>
   );
 }

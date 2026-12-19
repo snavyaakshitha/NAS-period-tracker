@@ -20,9 +20,9 @@ export function Art({ id, phase, width, style, onHotspot, selected, showSpots = 
       {e.ready ? (
         <Image source={{ uri }} accessibilityLabel={e.alt} resizeMode="contain" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' } as any} />
       ) : (
-        <View accessible accessibilityLabel={e.alt} style={{ position: 'absolute', inset: 0, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' } as any}>
-          <IconUterus size={56} color="rgba(142,36,69,0.25)" />
-          <Text style={{ color: 'rgba(122,36,64,0.5)', fontSize: 13, textAlign: 'center', paddingHorizontal: 16, marginTop: 6 }}>Illustration coming soon</Text>
+        <View accessible accessibilityLabel={e.alt} style={{ position: 'absolute', inset: 0, borderRadius: w && w < 160 ? 16 : 24, backgroundColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' } as any}>
+          <IconUterus size={w && w < 160 ? Math.max(24, w * 0.35) : 56} color="rgba(142,36,69,0.25)" />
+          {w >= 160 ? <Text style={{ color: 'rgba(122,36,64,0.5)', fontSize: 13, textAlign: 'center', paddingHorizontal: 16, marginTop: 6 }}>Illustration coming soon</Text> : null}
         </View>
       )}
       {e.ready && showSpots && onHotspot && e.hotspots?.map((h, i) => (

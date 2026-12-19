@@ -44,6 +44,8 @@
         -webkit-touch-callout: none;
         -webkit-text-size-adjust: 100%;
       }
+      /* Text fields already show a caret and sit in a glass pill; drop the browser's square focus ring. */
+      input:focus, textarea:focus { outline: none; }
       #root {
         display: flex;
         height: 100%;

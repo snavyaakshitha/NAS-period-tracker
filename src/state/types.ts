@@ -13,6 +13,7 @@ export interface Settings {
   name: string; // optional, for the greeting
   favSymptoms: string[] | null; // null = the default favourites
   customSymptoms: { id: string; label: string }[];
+  lessonsDone: string[];
   goal: 'none' | 'track' | 'conceive' | 'avoid-info' | 'perimenopause';
   conditions: string[]; // pcos, endo, peri, postpartum
   notifications: boolean;
@@ -48,7 +49,7 @@ export const DEFAULT_DATA: AppData = {
   profile: { periodStarts: [], typicalCycle: null, typicalPeriod: 5, irregular: false },
   logs: {},
   settings: {
-    gender: '', name: '', favSymptoms: null, customSymptoms: [], goal: 'track', conditions: [], notifications: false, notifyHour: 9, quietStart: 21, quietEnd: 8,
+    gender: '', name: '', favSymptoms: null, customSymptoms: [], lessonsDone: [], goal: 'track', conditions: [], notifications: false, notifyHour: 9, quietStart: 21, quietEnd: 8,
     neutralNotifications: true, discreetName: false, lockEnabled: false, pinHash: null, decoyPinHash: null,
     biometric: false, textScale: 1, reduceMotion: false, plainLanguage: false,
   },
