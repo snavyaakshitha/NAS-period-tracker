@@ -5,7 +5,7 @@ import { StoreProvider, useStore } from './src/state/store';
 import { CloudProvider } from './src/cloud/CloudProvider';
 import { ScaleProvider } from './src/state/ui';
 import { Delay } from './src/screens/Delay';
-import { Insights } from './src/screens/Insights';
+import { InsightsV3 } from './src/v3/Insights';
 import { Settings } from './src/screens/Settings';
 import { Lock } from './src/screens/Lock';
 import { c } from './src/v3/tokens';
@@ -97,7 +97,7 @@ function Shell() {
             <View style={{ flex: 1 }}>
               {tab === 'home' && <Home go={go} />}
               {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} />}
-              {tab === 'insights' && old(<Insights go={go} />)}
+              {tab === 'insights' && <InsightsV3 go={go} />}
               {tab === 'you' && old(<Settings />)}
               {route === 'cycle' && <CycleInsight initial={(arg as any) || 'cycle'} go={go} onBack={back} onTab={(t) => setTab('cycle:' + t)} />}
               {route === 'body' && <Body initial={(arg as any) || 'explore'} go={go} onBack={back} onTab={(t) => setTab('body:' + t)} />}
