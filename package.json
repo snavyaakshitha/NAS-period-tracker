@@ -1,5 +1,5 @@
 {
-  "name": "due-period-tracker",
+  "name": "am-i-due",
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {

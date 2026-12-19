@@ -59,7 +59,7 @@ function Shell() {
   const pr = predict(data.profile, todayISO());
   const params = effectiveParams(data.profile);
   const logPhase = gardenState(Math.min(pr.cycleDay ?? 1, params.cycleLength), params).phase;
-  const title = s.discreetName ? 'Daily Notes' : 'Due';
+  const title = s.discreetName ? 'Daily Notes' : 'Am I Due';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }}>

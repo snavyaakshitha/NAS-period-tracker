@@ -1,4 +1,4 @@
-# Due: a free, private period tracker
+# Am I Due: a free, private period tracker
 
 Explains your cycle day by day, with a living "Body View" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
 

@@ -35,7 +35,7 @@ export function Onboarding() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.cream }} contentContainerStyle={{ padding: 20, paddingTop: 48, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <T size={44}>🍓🍵</T>
-      <H size={34} style={{ marginTop: 6 }}>Hi, welcome to Due</H>
+      <H size={34} style={{ marginTop: 6 }}>Hi, welcome to Am I Due</H>
       <T size={17} style={{ marginTop: 8 }}>A free, private cycle companion. It explains what is happening in your body each day, in plain words. No account. Your data stays on this device.</T>
 
       <Card style={{ marginTop: 20 }}>

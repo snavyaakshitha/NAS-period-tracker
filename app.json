@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Due",
-    "slug": "due-period-tracker",
+    "name": "Am I Due",
+    "slug": "am-i-due",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.duetracker.app",
+      "bundleIdentifier": "app.amidue.tracker",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,7 +25,7 @@
       }
     },
     "android": {
-      "package": "app.duetracker.app",
+      "package": "app.amidue.tracker",
       "adaptiveIcon": {
         "backgroundColor": "#FFF7EA",
         "foregroundImage": "./assets/android-icon-foreground.png"
