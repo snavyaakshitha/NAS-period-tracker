@@ -2,6 +2,7 @@
 """Turn generated PNGs into the app's optimized images.
 
 Usage:  python3 -I scripts/optimize-art.py <folder-with-pngs>
+(Clean each generated PNG first with scripts/clean-cutout.py; keep the original in art-src/original/.)
 
 For each <stem>.png it writes public/art/<stem>-m.webp (longest side 768 px, phones)
 and public/art/<stem>-l.webp (longest side 1536 px, large phones and tablets),

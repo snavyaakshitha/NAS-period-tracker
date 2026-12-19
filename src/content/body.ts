@@ -17,7 +17,7 @@ const clampR = (a: number, b: number): [number, number] => [a, Math.max(a, b)];
 
 export const PARTS: BodyPart[] = [
   {
-    id: 'ovary', name: 'Ovary', art: 'organ-ovary', spot: 'ovary-left',
+    id: 'ovary', name: 'Ovary', art: 'organ-ovary', spot: 'ovary',
     what: 'Two almond-sized glands, one on each side of the uterus. Each holds thousands of immature eggs, each inside a tiny sac called a follicle.',
     does: 'Each cycle, a group of follicles starts to grow and usually one releases an egg. The ovaries also make estrogen and progesterone.',
     byPhase: {
@@ -34,7 +34,7 @@ export const PARTS: BodyPart[] = [
     ],
   },
   {
-    id: 'follicle', name: 'Follicle', art: 'organ-follicle', spot: 'ovary-right',
+    id: 'follicle', name: 'Follicle', art: 'organ-follicle', spot: 'follicle',
     what: 'A tiny fluid-filled sac in the ovary that holds one immature egg.',
     does: 'During the follicular phase, follicles grow and one becomes dominant, reaching about 18 to 24 mm before it releases the egg.',
     byPhase: {
@@ -67,7 +67,7 @@ export const PARTS: BodyPart[] = [
     ],
   },
   {
-    id: 'tube', name: 'Fallopian tube', art: 'organ-tube', spot: 'tube-left',
+    id: 'tube', name: 'Fallopian tube', art: 'organ-tube', spot: 'tube',
     what: 'Two thin tubes, about 10 to 12 cm long, running from the uterus towards each ovary. Their fringed ends (fimbriae) sit close to the ovary.',
     does: 'The fimbriae sweep the released egg inside. Fertilisation usually happens here, and tiny hairs move the egg towards the uterus.',
     byPhase: {
@@ -75,7 +75,7 @@ export const PARTS: BodyPart[] = [
     },
   },
   {
-    id: 'uterus', name: 'Uterus & lining', art: 'organ-uterus', spot: 'endometrium',
+    id: 'uterus', name: 'Uterus & lining', art: 'organ-uterus', spot: 'uterus',
     what: 'A pear-sized, muscular organ. Its inner lining is called the endometrium.',
     does: 'The lining thickens each cycle to be ready for a pregnancy. If there is none, it is shed as your period. The muscle wall contracts to shed it, which you feel as cramps.',
     byPhase: {
@@ -253,3 +253,16 @@ export const FAQS: { q: string; a: string }[] = [
   { q: 'When should I see a doctor about my periods?', a: 'If periods stop for 3 months (and you’re not pregnant), are very heavy or painful, come more often than every 21 days, you bleed between periods or after sex, or you have bleeding after menopause.' },
   { q: 'Are the hormone charts my real levels?', a: 'No. They show the typical pattern of a cycle like yours, based on your period dates. Only blood or urine tests can measure your hormone levels.' },
 ];
+
+/** What each body part connects to elsewhere in the app: hormones, lessons and FAQs. */
+export const RELATED: Record<string, { hormones: ('estrogen' | 'progesterone' | 'lh' | 'fsh')[]; lessons: string[]; faqs: string[] }> = {
+  ovary: { hormones: ['fsh', 'lh', 'estrogen', 'progesterone'], lessons: ['ovaries-eggs', 'brain-ovary'], faqs: ['Does everyone ovulate on day 14?', 'What is PCOS?'] },
+  follicle: { hormones: ['fsh', 'estrogen', 'lh'], lessons: ['ovaries-eggs', 'signs-of-ovulation'], faqs: ['Does everyone ovulate on day 14?'] },
+  egg: { hormones: ['lh'], lessons: ['fertile-window', 'ovaries-eggs'], faqs: ['Can I get pregnant on my period?'] },
+  tube: { hormones: ['lh'], lessons: ['fertile-window'], faqs: ['Can monthlies tell me when I’m safe from pregnancy?'] },
+  uterus: { hormones: ['estrogen', 'progesterone'], lessons: ['uterus-lining', 'four-phases'], faqs: ['Are bad period cramps normal?', 'How heavy is too heavy?', 'What is endometriosis?'] },
+  cervix: { hormones: ['estrogen', 'progesterone'], lessons: ['cervix-discharge', 'signs-of-ovulation'], faqs: ['Is discharge normal?', 'What is spotting?'] },
+  'corpus-luteum': { hormones: ['progesterone', 'lh'], lessons: ['four-hormones'], faqs: ['Why is my period late?'] },
+  vagina: { hormones: ['estrogen'], lessons: ['cervix-discharge'], faqs: ['Is discharge normal?'] },
+  brain: { hormones: ['fsh', 'lh'], lessons: ['brain-ovary', 'four-hormones'], faqs: ['Are the hormone charts my real levels?'] },
+};

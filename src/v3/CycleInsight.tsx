@@ -180,7 +180,9 @@ function BodyTab({ go }: { go: Go }) {
   const d = day ?? 1; const ph = phaseOf(d, params);
   return (
     <View style={{ marginTop: 16 }}>
-      <Art id="system-front" phase={ph} />
+      <Art id="system-front" phase={ph} selected={part} only={['ovary', 'follicle', 'tube', 'uterus', 'endometrium', 'cervix']}
+        onHotspot={(h) => { const to = h.part === 'follicle' ? 'ovary' : h.part; const m = PARTS.find((x) => x.id === to); if (m) setPart(m.id); }} />
+      <Ui size={12} color={c.inkSoft} center style={{ marginTop: 6 }}>Typical anatomy, not your body. Changes described are typical for this day of a cycle like yours.</Ui>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         {PARTS.map((x, i) => <Chip key={x.id} label={`${i + 1}  ${x.label}`} selected={part === x.id} tone={c.matchaDeep} onPress={() => setPart(x.id)} />)}
       </View>

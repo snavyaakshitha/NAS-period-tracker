@@ -113,3 +113,5 @@ export const IconHeart = make((k) => <P color={k} d="M12 19.5s-7.5-4.5-7.5-10A4 
 export const IconShare = make((k) => <><P color={k} d="M12 3.8v11M8 7.5l4-3.7 4 3.7" /><P color={k} d="M7 11H5.5v9h13v-9H17" /></>);
 export const IconStethoscope = make((k) => <><P color={k} d="M6 4v5a4 4 0 008 0V4" /><P color={k} d="M10 13v2.5a4.5 4.5 0 009 0V13" /><Circle cx="19" cy="11" r="2" stroke={k} strokeWidth={W} /></>);
 export const IconText = make((k) => <P color={k} d="M5 7V5h14v2M12 5v14M9 19h6" />);
+export const IconZoomIn = make((k) => <><Circle cx="10.5" cy="10.5" r="6" stroke={k} strokeWidth={W} /><P color={k} d="M15 15l5 5M8 10.5h5M10.5 8v5" /></>);
+export const IconZoomOut = make((k) => <><Circle cx="10.5" cy="10.5" r="6" stroke={k} strokeWidth={W} /><P color={k} d="M15 15l5 5M8 10.5h5" /></>);

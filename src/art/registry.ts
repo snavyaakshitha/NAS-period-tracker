@@ -5,43 +5,55 @@
 
 export type PhaseKey = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
 
-/** A tappable point, as fractions of the image's width and height (0..1). */
-export interface Hotspot { id: string; x: number; y: number; label: string }
+/**
+ * A tappable point, as fractions of the image's width and height (0..1), so it stays aligned at any size.
+ * rx/ry (fractions of width/height) outline the structure when it's selected; part links to a body part.
+ */
+export interface Hotspot { id: string; x: number; y: number; label: string; rx?: number; ry?: number; part?: string }
 
 export interface ArtEntry {
   file: string; // file stem in public/art (optimized as <stem>-m.webp and <stem>-l.webp)
   aspect: number; // width / height
   alt: string; // spoken description
-  ready: boolean; // false until the generated image has arrived and passed the anatomy check
+  ready: boolean; // true once the image is in public/art (it may still await medical review: see docs/image-assets.md)
   hotspots?: Hotspot[];
   variants?: Partial<Record<PhaseKey, string>>; // phase -> file stem with the same framing
 }
 
 const SQ = 1, WIDE = 1.5, TALL = 2 / 3;
 
-// Starting hotspot positions follow the composition asked for in the prompts;
-// they are re-measured on each real image before it is marked ready.
+// Measured on the delivered images (batch 01, Dec 2026). The person's right side is on the viewer's left.
 const SYSTEM_SPOTS: Hotspot[] = [
-  { id: 'ovary-right', x: 0.18, y: 0.45, label: 'Ovary' },
-  { id: 'ovary-left', x: 0.82, y: 0.45, label: 'Ovary' },
-  { id: 'tube-right', x: 0.3, y: 0.3, label: 'Fallopian tube' },
-  { id: 'tube-left', x: 0.7, y: 0.3, label: 'Fallopian tube' },
-  { id: 'fimbriae-right', x: 0.12, y: 0.36, label: 'Fimbriae' },
-  { id: 'fimbriae-left', x: 0.88, y: 0.36, label: 'Fimbriae' },
-  { id: 'uterus', x: 0.5, y: 0.32, label: 'Uterus' },
-  { id: 'endometrium', x: 0.5, y: 0.45, label: 'Uterine lining' },
-  { id: 'myometrium', x: 0.41, y: 0.42, label: 'Uterine muscle' },
-  { id: 'cervix', x: 0.5, y: 0.72, label: 'Cervix' },
-  { id: 'vagina', x: 0.5, y: 0.88, label: 'Vagina' },
+  { id: 'uterus', x: 0.5, y: 0.085, label: 'Uterus', rx: 0.17, ry: 0.11, part: 'uterus' },
+  { id: 'endometrium', x: 0.5, y: 0.26, label: 'Uterine lining', rx: 0.1, ry: 0.15, part: 'uterus' },
+  { id: 'tube', x: 0.24, y: 0.13, label: 'Fallopian tube', rx: 0.2, ry: 0.11, part: 'tube' },
+  { id: 'follicle', x: 0.2, y: 0.36, label: 'Follicles', rx: 0.06, ry: 0.07, part: 'follicle' },
+  { id: 'ovary', x: 0.84, y: 0.36, label: 'Ovary', rx: 0.1, ry: 0.09, part: 'ovary' },
+  { id: 'cervix', x: 0.51, y: 0.57, label: 'Cervix', rx: 0.08, ry: 0.08, part: 'cervix' },
+  { id: 'vagina', x: 0.51, y: 0.82, label: 'Vaginal canal', rx: 0.07, ry: 0.15, part: 'vagina' },
+];
+const SYSTEM_ALT_SPOTS: Hotspot[] = [
+  { id: 'uterus', x: 0.5, y: 0.085, label: 'Uterus', rx: 0.16, ry: 0.1, part: 'uterus' },
+  { id: 'endometrium', x: 0.5, y: 0.28, label: 'Uterine lining', rx: 0.1, ry: 0.15, part: 'uterus' },
+  { id: 'tube', x: 0.22, y: 0.12, label: 'Fallopian tube', rx: 0.2, ry: 0.1, part: 'tube' },
+  { id: 'follicle', x: 0.19, y: 0.37, label: 'Follicles', rx: 0.09, ry: 0.08, part: 'follicle' },
+  { id: 'ovary', x: 0.84, y: 0.35, label: 'Ovary', rx: 0.1, ry: 0.09, part: 'ovary' },
+  { id: 'cervix', x: 0.51, y: 0.57, label: 'Cervix', rx: 0.08, ry: 0.07, part: 'cervix' },
+  { id: 'vagina', x: 0.51, y: 0.8, label: 'Vaginal canal', rx: 0.07, ry: 0.15, part: 'vagina' },
 ];
 
 export const ART = {
-  'brand-latte': { file: 'brand-latte', aspect: TALL, alt: 'A layered strawberry matcha latte', ready: false },
+  'brand-latte': { file: 'brand-latte', aspect: 904 / 1084, alt: 'A layered iced strawberry matcha latte with fresh strawberries', ready: true },
 
   'system-front': {
-    file: 'system-front', aspect: WIDE, ready: false, hotspots: SYSTEM_SPOTS,
-    alt: 'Front view of the uterus, fallopian tubes, ovaries, cervix and upper vagina',
-    variants: { menstrual: 'system-front-menstrual', follicular: 'system-front-follicular', ovulation: 'system-front-ovulation', luteal: 'system-front-luteal' },
+    file: 'system-front', aspect: 1122 / 848, ready: true, hotspots: SYSTEM_SPOTS,
+    alt: 'Illustration: front cut-away view of the uterus, fallopian tubes, ovaries, cervix and vagina',
+    // Phase versions (system-front-menstrual, -follicular, -ovulation, -luteal) are planned; add them to
+    // `variants` here once their files are in public/art, so a missing file is never requested.
+  },
+  'system-front-alt': {
+    file: 'system-front-alt', aspect: 1122 / 901, ready: true, hotspots: SYSTEM_ALT_SPOTS,
+    alt: 'Illustration: another front cut-away view of the uterus, tubes, ovaries, cervix and vagina',
   },
   'ovary-tube-hero': {
     file: 'ovary-tube-hero', aspect: SQ, ready: false, alt: 'An ovary with the end of the fallopian tube over it',

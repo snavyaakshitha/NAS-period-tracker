@@ -29,7 +29,7 @@ export const WELLNESS: WellnessArea[] = [
     id: 'repro',
     title: 'Reproductive Health',
     line: 'Your ovaries, uterus and cervix, and what changes each cycle.',
-    art: 'system-front',
+    art: 'system-front-alt',
     intro: 'Each cycle, hormones from your brain and ovaries ripen a follicle, release an egg, and build and then shed the lining of the uterus. A cycle anywhere from 21 to 35 days is common for adults, and it can vary by a few days from month to month.',
     byPhase: {
       menstrual: 'The lining of the uterus sheds. The uterus contracts to push it out, which is what cramps are.',

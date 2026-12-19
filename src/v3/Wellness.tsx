@@ -55,7 +55,8 @@ export function WellnessArea({ id, go, onBack }: { id: WellnessId; go: Go; onBac
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <Header title={a.title} onBack={onBack} />
-      {a.art ? <Art id={a.art} style={{ marginBottom: 12 }} /> : null}
+      {a.art ? <Art id={a.art} style={{ marginBottom: a.id === 'repro' ? 4 : 12 }} /> : null}
+      {a.id === 'repro' ? <Ui size={12} color={c.inkSoft} center style={{ marginBottom: 12 }}>An illustration of typical anatomy, not your body or a scan.</Ui> : null}
       <Glass style={{ padding: 16 }}><Ui size={15}>{a.intro}</Ui></Glass>
 
       <SectionTitle>Through your cycle</SectionTitle>

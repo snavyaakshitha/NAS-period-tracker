@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { c, phase as phaseTone, r, sans } from './tokens';
+import { c, hormone as hormoneTone, phase as phaseTone, r, sans } from './tokens';
 import { Say, Title, Ui } from './type';
 import { Chip, Glass, Header, Primary, Secondary, Segmented, SectionTitle } from './ui';
-import { IconCheck, IconChevron, IconDown } from './icons';
+import { IconCheck, IconChevron, IconDown, IconZoomIn, IconZoomOut } from './icons';
 import { PhaseIcon } from './CycleInsight';
 import { useCycle } from './useCycle';
 import { useStore } from '../state/store';
@@ -11,7 +11,7 @@ import { Art } from '../art/Art';
 import { phaseOf, PhaseId } from '../engine/cycle';
 import { PHASE_COPY } from '../content/library';
 import { PHASE_ORDER } from '../content/phases';
-import { ALL_LESSONS, FAQS, PARTS, TRACKS } from '../content/body';
+import { ALL_LESSONS, FAQS, PARTS, RELATED, TRACKS } from '../content/body';
 import { SOURCES } from '../content/insight';
 
 type Go = (route: string) => void;
@@ -24,18 +24,23 @@ export function Body({ initial = 'explore', go, onBack, onTab }: { initial?: Tab
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <Header title="Your Body" onBack={onBack} />
       <Segmented<Tab> value={tab} onChange={setTab} tone={c.matchaDeep} items={[{ id: 'explore', label: 'Explore' }, { id: 'learn', label: 'Learn' }, { id: 'faqs', label: 'FAQs' }]} />
-      {tab === 'explore' ? <Explore /> : tab === 'learn' ? <Learn go={go} /> : <Faqs />}
+      {tab === 'explore' ? <Explore go={go} /> : tab === 'learn' ? <Learn go={go} /> : <Faqs />}
     </ScrollView>
   );
 }
 
 /** Anatomy with numbered parts; pick a phase to see how each part changes. */
-export function Explore() {
+export function Explore({ go }: { go: Go }) {
   const { params, day } = useCycle();
   const today: PhaseId | null = day != null ? phaseOf(day, params) : null;
   const [ph, setPh] = useState<PhaseId>(today ?? 'follicular');
-  const [partId, setPartId] = useState('ovary');
+  const [partId, setPartIdState] = useState('ovary');
+  const [spot, setSpot] = useState<string | undefined>('ovary');
+  const [zoom, setZoom] = useState(false);
+  const [faq, setFaq] = useState<string | null>(null);
+  const setPartId = (id: string) => { setPartIdState(id); setSpot(PARTS.find((p) => p.id === id)?.spot); setFaq(null); };
   const part = PARTS.find((p) => p.id === partId)!;
+  const rel = RELATED[part.id];
   const idx = PARTS.indexOf(part);
   const stages = part.stages?.(params) ?? [];
   return (
@@ -44,8 +49,14 @@ export function Explore() {
         {PHASE_ORDER.map((p) => <Chip key={p} label={`${PHASE_COPY[p].name.replace(' Phase', '')}${p === today ? ' (now)' : ''}`} selected={ph === p} tone={phaseTone[p].deep} icon={<PhaseIcon ph={p} size={16} color={ph === p ? '#fff' : undefined} />} onPress={() => setPh(p)} />)}
       </ScrollView>
       <View style={{ marginTop: 12 }}>
-        <Art id="system-front" phase={ph} selected={part.spot} onHotspot={(h) => { const m = PARTS.find((x) => x.spot === h.id || h.id.startsWith(x.id)); if (m) setPartId(m.id); }} />
+        <Art id="system-front" phase={ph} selected={spot} zoom={zoom && spot ? 2.2 : 1}
+          onHotspot={(h) => { if (h.part && h.part !== partId) { setPartIdState(h.part); setFaq(null); } setSpot(h.id); }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={zoom ? 'Zoom out' : 'Zoom in on the selected part'} onPress={() => setZoom(!zoom)} hitSlop={8}
+          style={{ position: 'absolute', right: 6, top: 6, width: 40, height: 40, borderRadius: 20, backgroundColor: c.glassStrong, borderWidth: 1, borderColor: c.glassEdge, alignItems: 'center', justifyContent: 'center' }}>
+          {zoom ? <IconZoomOut size={22} /> : <IconZoomIn size={22} />}
+        </Pressable>
       </View>
+      <Ui size={12} color={c.inkSoft} center style={{ marginTop: 6 }}>An illustration of typical anatomy, not your body or a scan. Tap a dot to explore.</Ui>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
         {PARTS.map((p, i) => (
           <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: p.id === partId }} accessibilityLabel={p.name} onPress={() => setPartId(p.id)}
@@ -70,6 +81,41 @@ export function Explore() {
           <Ui size={14} weight="700" color={phaseTone[ph].deep}>In the {PHASE_COPY[ph].name.toLowerCase()}{ph === today ? ' (now)' : ''}</Ui>
           <Ui size={14} style={{ marginTop: 2 }}>{part.byPhase[ph]}</Ui>
         </View>
+        {rel ? (
+          <>
+            <Ui size={15} weight="700" color={c.berry} style={{ marginTop: 14 }}>Hormones involved</Ui>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+              {rel.hormones.map((hId) => (
+                <Chip key={hId} label={hormoneTone[hId].label} onPress={() => go('hormone:' + hId)} icon={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: hormoneTone[hId].main }} />} />
+              ))}
+            </View>
+            <Ui size={15} weight="700" color={c.berry} style={{ marginTop: 14 }}>Learn more</Ui>
+            {rel.lessons.map((lId) => {
+              const l = ALL_LESSONS.find((x) => x.id === lId);
+              return l ? (
+                <Pressable key={lId} accessibilityRole="button" accessibilityLabel={l.title} onPress={() => go('lesson:' + lId)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.line }}>
+                  <Ui size={14} weight="600" style={{ flex: 1 }}>{l.title}</Ui>
+                  <Ui size={12} color={c.inkSoft}>{l.minutes} min</Ui>
+                  <IconChevron size={18} color={c.inkSoft} />
+                </Pressable>
+              ) : null;
+            })}
+            {rel.faqs.map((q) => {
+              const f = FAQS.find((x) => x.q === q);
+              if (!f) return null;
+              const on = faq === q;
+              return (
+                <Pressable key={q} accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setFaq(on ? null : q)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Ui size={14} weight="600" style={{ flex: 1 }}>{f.q}</Ui>
+                    <IconDown size={18} color={c.inkSoft} />
+                  </View>
+                  {on ? <Ui size={14} color={c.inkSoft} style={{ marginTop: 6 }}>{f.a}</Ui> : null}
+                </Pressable>
+              );
+            })}
+          </>
+        ) : null}
       </Glass>
 
       {stages.length ? (

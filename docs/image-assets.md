@@ -9,6 +9,48 @@ Reference mockups (the files you sent):
 - **M3** `IMG_8990.webp`: Cycle Insight, Follicular Phase.
 - **M4** `IMG_8989.webp`: Home, single screen.
 
+## Status tracker
+
+Statuses, in order: **Pending generation** → **Generated** → **Integrated** → **Visual review completed** → **Medical accuracy review completed** → **Production approved**.
+An asset is only *Production approved* after a clinician (or similarly qualified reviewer) has checked it. My own anatomy check (below) counts towards the visual review, not the medical one.
+
+### Received
+
+| File | Batch | Status | Where it's used | Notes |
+|---|---|---|---|---|
+| `brand-latte.png` | 01 | Visual review completed (medical review not needed: brand image) | Welcome screen only | Cleaned: removed the hazy glow and two stray glow shapes beside the glass; cropped to the drink. |
+| `system-front.png` | 01 | Visual review completed · **Medical accuracy review pending** | Body → Explore (7 hotspots, zoom), Cycle Insight → Body tab | Anatomy check passed: uterus with cavity, endometrium and myometrium; tubes from the upper corners with fimbriae over the ovaries; ovarian ligaments; cervix projecting into the vagina with fornices; vaginal folds. For the reviewer: follicles are drawn bulging on the ovary surface and larger than life (teaching style); both ovaries show several follicles, so it is a general view, not a specific phase. |
+| `system-front-alt.png` | 01 | Visual review completed · **Medical accuracy review pending** | Health & Wellness → Reproductive Health header | Cleaned: removed a pale band behind the organs and a red fringe. For the reviewer: the ovaries show a net of vessels and many small follicles, which some readers could take as polycystic, so it is **not** used for the PCOS card or any condition. Not a phase image. |
+
+Batch 01 arrived as three attachments without file names. The brief listed them as system-front, system-front-alt, brand-latte; they arrived as latte, then the two anatomy images, so I took the cleaner one with the larger, separate follicles as `system-front` (the primary). Swap the two files in `art-src/` if that's the wrong way round.
+
+**Files:** originals as received in `art-src/original/`; cleaned masters in `art-src/` (made by `scripts/clean-cutout.py`); app images in `public/art/` as WebP (`scripts/optimize-art.py`). Hotspots are measured on the cleaned masters and stored in `src/art/registry.ts` as fractions of the image, so they stay aligned on any screen.
+
+### Still needed, by priority
+
+**Priority 1: core screens (they show placeholders today)**
+- Body → Explore and Cycle Insight, so the anatomy changes with the phase: `system-front-menstrual.png`, `system-front-follicular.png`, `system-front-ovulation.png`, `system-front-luteal.png` (B1 phase variants: edit `system-front.png` and keep everything else identical, so the hotspots still line up).
+- Body → Explore detail card, one per part: `organ-ovary.png`, `organ-follicle.png`, `organ-egg.png`, `organ-tube.png`, `organ-uterus.png`, `organ-cervix.png`, `organ-vagina.png`, `organ-corpus-luteum.png`, `brain-hp.png`.
+
+**Priority 2: Body → Explore, "See it in your cycle" strips**
+- Follicle journey: `follicle-1-early.png` … `follicle-7-corpus-albicans.png` (7).
+- Uterine lining: `lining-1-menstrual.png` … `lining-5-premenstrual.png` (5).
+- Cervical mucus: `mucus-dry.png`, `mucus-sticky.png`, `mucus-creamy.png`, `mucus-eggwhite.png`.
+- The egg after ovulation: `event-egg-capture.png`, `event-egg-in-tube.png`, `event-egg-dissolving.png`.
+
+**Priority 3: Health & Wellness**
+- Guide headers: `skin-acne.png` (Skin & Hormones), `hw-energy.png` (Energy & Recovery), `hw-digestive.png` (Digestive Health), `hw-muscle.png` (Fitness & Nutrition), `sx-mood.png` (Mental Wellbeing).
+- Reproductive Health → Common conditions: `cond-pcos.png`, `cond-endometriosis.png`, `cond-fibroids.png`, `cond-ovarian-cyst.png`.
+
+**Priority 4: planned, but no screen shows them yet** (generate last; I'll add each one to its screen when it arrives)
+- Home corner art: `ovary-tube-hero.png` and its phase versions `ovary-tube-hero-menstrual.png`, `-ovulation.png`, `-luteal.png`.
+- Symptom explainers: `sx-cramps.png`, `sx-bloating.png`, `sx-breast.png`, `sx-headache.png`, `sx-fatigue.png`, `sx-digestion.png`, `sx-sleep.png`.
+- Hormone sources: `pituitary.png`, `hormone-sources.png`.
+- Skin: `skin-healthy.png`, `skin-oily.png`. Food: `hw-food-iron.png`, `hw-food-protein.png`.
+- Others: `mucus-watery.png`, `event-implantation.png`, `organ-endometrium.png`.
+
+**Tips for the next batch:** ask ChatGPT for a transparent PNG with **no glow, shadow, halo or backdrop** behind the subject (the cleanup removes these, but it's cleaner without them), keep the subject fully inside the frame, and for the four `system-front` phase variants give it `system-front.png` as the image to edit, so the framing matches.
+
 ---
 
 ## How to generate (read once)
@@ -95,7 +137,7 @@ Front view, as if facing the person. So the person's **right** ovary appears on 
   - vagina ends at the bottom margin (~92%)
 - **Must not:** bladder, bones, external genitalia, labels, a third tube.
 - **Prompt:** *Front view of the female reproductive system as in a modern anatomy atlas, the uterus shown in a gentle cut-away so the uterine cavity and its soft pink lining are visible inside the muscular wall. The uterus is centred with its rounded top a quarter of the way down the image. Two fallopian tubes curve outward from the upper corners of the uterus, each ending in delicate finger-like fimbriae that drape near an oval ovary. Each ovary sits at the sides at mid-height, connected to the uterus by a short ovarian ligament, not fused to the tube. The ovaries show a few small follicles beneath their surface. Below, the cervix with its narrow canal, then the upper vagina reaching the bottom edge. Balanced, symmetrical, calm.*
-- **Hotspots** (I place them in code): `ovary-right`, `ovary-left`, `tube-right`, `tube-left`, `fimbriae-right`, `fimbriae-left`, `uterus`, `endometrium`, `myometrium`, `cervix`, `vagina`. Plus per phase: `follicle` (dominant), `egg`, `corpus-luteum`.
+- **Hotspots** (placed in code, measured on the delivered image): `uterus`, `endometrium`, `tube`, `follicle`, `ovary`, `cervix`, `vagina`.
 
 **Phase variants of B1** (edit B1; keep everything identical):
 
