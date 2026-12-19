@@ -46,7 +46,7 @@ export function Today({ go }: { go: (tab: string) => void }) {
       ) : null}
 
       <Card>
-        <H size={20}>Inner Garden</H>
+        <H size={20}>Body View</H>
         <T size={14} color={colors.cocoaSoft} style={{ marginBottom: 12 }}>Drag the day bar to explore. Tap the uterus, ovary, egg or a hormone ribbon.</T>
         <Garden todayDay={day} params={params} reduceMotion={data.settings.reduceMotion} loggedSymptoms={logged} plain={plain} />
       </Card>

@@ -35,7 +35,7 @@ export function Onboarding() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.cream }} contentContainerStyle={{ padding: 20, paddingTop: 48, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <T size={44}>🍓🍵</T>
-      <H size={34} style={{ marginTop: 6 }}>Hi, welcome to your inner garden</H>
+      <H size={34} style={{ marginTop: 6 }}>Hi, welcome to Cycle Notes</H>
       <T size={17} style={{ marginTop: 8 }}>A free, private cycle companion. It explains what is happening in your body each day, in plain words. No account. Your data stays on this device.</T>
 
       <Card style={{ marginTop: 20 }}>
@@ -80,7 +80,7 @@ export function Onboarding() {
         <T size={13} color={colors.cocoaSoft} style={{ marginTop: 6 }}>You can set an app lock in Settings later.</T>
       </Card>
 
-      <Btn label="Open my garden 🌱" onPress={finish} />
+      <Btn label="Get started 🌱" onPress={finish} />
       <T size={12} color={colors.cocoaSoft} style={{ marginTop: 16 }}>This app is for cycle awareness and education. It does not diagnose, treat or prevent anything, and it is not contraception.</T>
       <View style={{ height: 40 }} />
     </ScrollView>

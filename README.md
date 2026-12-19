@@ -1,6 +1,6 @@
-# Cycle Garden: a free, private period tracker
+# Cycle Notes: a free, private period tracker
 
-Explains your cycle day by day, with a living "Inner Garden" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
+Explains your cycle day by day, with a living "Body View" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
 
 ```bash
 npm install --legacy-peer-deps
@@ -11,8 +11,8 @@ npm run typecheck
 
 ## What is in it
 - **Onboarding** with no account; gender, goals and condition presets are optional.
-- **Today**: body-weather card, Inner Garden, "How are you feeling about it today?" quick log, plain-language "what is happening today".
-- **Inner Garden** (`src/engine/cycle.ts` + `src/components/Scene.tsx`, `Tides.tsx`, `Scrubber.tsx`): deterministic `gardenState(day, params)`; day scrubber eases all layers; tap uterus, ovary, egg, cervix or a hormone ribbon for an explanation.
+- **Today**: body-weather card, Body View, "How are you feeling about it today?" quick log, plain-language "what is happening today".
+- **Body View** (`src/engine/cycle.ts` + `src/components/Scene.tsx`, `Tides.tsx`, `Scrubber.tsx`): deterministic `gardenState(day, params)`; day scrubber eases all layers; tap uterus, ovary, egg, cervix or a hormone ribbon for an explanation.
 - **Calendar** with phase bands, dashed predicted-period window, projected days faded, logged markers.
 - **Logging** (flow, mood, symptoms, pain, energy, sleep, cravings, discharge, meds, note) with a "common in this phase because…" response.
 - **Phase pages** for menstrual, follicular, ovulation, luteal; **Delay Decoder**; **Insights** and a doctor question-list export.

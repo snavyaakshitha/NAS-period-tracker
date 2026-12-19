@@ -78,7 +78,7 @@ export function Scene({ day, params, t, onSelect, still }: Props) {
   }) : [];
 
   return (
-    <Svg viewBox="0 0 360 330" width="100%" height="100%" accessibilityLabel={`Inner garden for cycle day ${Math.round(g.day)}`}>
+    <Svg viewBox="0 0 360 330" width="100%" height="100%" accessibilityLabel={`Body view for cycle day ${Math.round(g.day)}`}>
       <Defs>
         <LinearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFF9EF" /><Stop offset="1" stopColor="#FBEBD3" /></LinearGradient>
         <RadialGradient id="pearl" cx="0.35" cy="0.3" r="0.8"><Stop offset="0" stopColor="#FFFFFF" /><Stop offset="0.6" stopColor="#FFF3DE" /><Stop offset="1" stopColor="#E9D6BD" /></RadialGradient>

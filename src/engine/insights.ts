@@ -68,5 +68,5 @@ export function doctorSummary(data: AppData, today: string): string {
 export function exportJSON(data: AppData): string {
   // Never export the PIN hashes.
   const clean = { ...data, settings: { ...data.settings, pinHash: null, decoyPinHash: null } };
-  return JSON.stringify({ app: 'cycle-garden', version: 1, exportedAt: new Date().toISOString(), data: clean }, null, 2);
+  return JSON.stringify({ app: 'cycle-notes', version: 1, exportedAt: new Date().toISOString(), data: clean }, null, 2);
 }

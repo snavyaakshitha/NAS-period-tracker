@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Cycle Garden",
-    "slug": "cycle-garden",
+    "name": "Cycle Notes",
+    "slug": "cycle-notes",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.cyclegarden.tracker",
+      "bundleIdentifier": "app.cyclenotes.tracker",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,7 +25,7 @@
       }
     },
     "android": {
-      "package": "app.cyclegarden.tracker",
+      "package": "app.cyclenotes.tracker",
       "adaptiveIcon": {
         "backgroundColor": "#FFF7EA",
         "foregroundImage": "./assets/android-icon-foreground.png"

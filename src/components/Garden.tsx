@@ -27,7 +27,7 @@ const HORMONES: { s: Structure; label: string; color: string }[] = [
   { s: 'lh', label: 'LH', color: hormoneColors.lh }, { s: 'fsh', label: 'FSH', color: hormoneColors.fsh },
 ];
 
-/** Inner Garden: five synchronized layers + day scrubber + tap-to-deepen. */
+/** Body View: five synchronized layers + day scrubber + tap-to-deepen. */
 export function Garden({ todayDay, params, reduceMotion, loggedSymptoms = [], plain }: Props) {
   const p = normalizeParams(params);
   const clampDay = (d: number) => Math.min(p.cycleLength, Math.max(1, d));

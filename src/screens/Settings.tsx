@@ -71,7 +71,7 @@ export function Settings() {
         <H size={18}>Accessibility</H>
         <T size={14} weight="bold">Text size</T>
         <Row>{[1, 1.15, 1.3, 1.5].map((v) => <Pill key={v} label={v === 1 ? 'Normal' : `${Math.round(v * 100)}%`} selected={s.textScale === v} onPress={() => set({ textScale: v })} />)}</Row>
-        <Toggle label="Reduce motion" hint="Stops the garden's breathing and drifting." value={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
+        <Toggle label="Reduce motion" hint="Stops the gentle breathing and drifting motion." value={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
         <Toggle label="Plain-language mode" hint="Shorter explanations everywhere." value={s.plainLanguage} onChange={(v) => set({ plainLanguage: v })} />
       </Card>
 

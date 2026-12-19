@@ -35,7 +35,7 @@ export const PHASES: Record<PhaseId, PhaseContent> = {
     id: 'follicular', name: 'Follicular phase', emoji: '🌱', tagline: 'The grow-back. Energy often returns.',
     what: 'It starts on day 1 of your period and runs until ovulation. After bleeding stops, your body rebuilds and gets an egg ready.',
     hormones: 'FSH nudges follicles to grow. As one follicle takes the lead, it makes more and more estrogen. Estrogen climbs steadily toward its peak just before ovulation.',
-    uterus: 'Estrogen tells the lining to rebuild. It grows from about 2 mm to around 8 to 10 mm, like a garden bed filling with fresh moss.',
+    uterus: 'Estrogen tells the lining to rebuild. It grows from about 2 mm to around 8 to 10 mm, like fresh moss growing back.',
     egg: 'One dominant follicle grows from roughly 8 mm to 18 to 24 mm. Inside it, an egg matures.',
     mucus: 'Mucus moves from dry, to sticky, to creamy, and then gets wetter as estrogen rises.',
     common: ['More energy', 'Brighter mood', 'Clearer skin', 'Feeling more social', 'Better focus', 'Some people notice little change at all'],
