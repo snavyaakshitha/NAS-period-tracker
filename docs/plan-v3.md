@@ -1,7 +1,7 @@
 # monthlies v3 — plan for approval
 
 Core idea: **Understand your body, not just your period.**
-Built from your mockups and written spec. **Status:** phases 1 (design system, Home, Log Today, Calendar), 2 (Cycle Insight, phase and hormone screens), 3 (Body: Explore, Learn, FAQs) and 4 (Insights: My Cycle, Symptoms, Trends) are live; phase 5 to come.
+Built from your mockups and written spec. **Status:** all five phases are live: 1 (design system, Home, Log Today, Calendar), 2 (Cycle Insight, phase and hormone screens), 3 (Body: Explore, Learn, FAQs), 4 (Insights) and 5 (Health & Wellness, You, doctor summary, onboarding). Still to come: the real illustrations from `docs/image-assets.md`.
 
 ## 1. Navigation
 

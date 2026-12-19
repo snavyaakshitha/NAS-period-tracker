@@ -16,3 +16,19 @@ export async function shareText(filename: string, text: string, title = 'Export'
   }
   await Share.share({ message: text, title });
 }
+
+/** Web only: open a printable page so the user can print it or "Save to PDF" / share from the print sheet. */
+export function printHTML(html: string, filename: string): boolean {
+  if (Platform.OS !== 'web') return false;
+  const g: any = globalThis;
+  try {
+    const w = g.open('', '_blank');
+    if (w) { w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch { /* the page is open; they can print from it */ } }, 400); return true; }
+  } catch { /* fall through to a download */ }
+  try {
+    const url = g.URL.createObjectURL(new g.Blob([html], { type: 'text/html;charset=utf-8' }));
+    const a = g.document.createElement('a'); a.href = url; a.download = filename; g.document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => g.URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch { return false; }
+}

@@ -6,7 +6,6 @@ import { CloudProvider } from './src/cloud/CloudProvider';
 import { ScaleProvider } from './src/state/ui';
 import { Delay } from './src/screens/Delay';
 import { InsightsV3 } from './src/v3/Insights';
-import { Settings } from './src/screens/Settings';
 import { Lock } from './src/screens/Lock';
 import { c } from './src/v3/tokens';
 import { Ui } from './src/v3/type';
@@ -15,12 +14,13 @@ import { IconCalendar, IconHome, IconInsights, IconPlus, IconYou } from './src/v
 import { Home } from './src/v3/Home';
 import { LogToday } from './src/v3/LogToday';
 import { CalendarV3 } from './src/v3/Calendar';
-import { Wellness } from './src/v3/Wellness';
+import { Wellness, WellnessArea } from './src/v3/Wellness';
+import { You, YouScreen } from './src/v3/You';
+import { Doctor } from './src/v3/Doctor';
 import { Body, LessonScreen } from './src/v3/Body';
 import { CycleInsight, HormoneDetail, PhaseDetail } from './src/v3/CycleInsight';
 import { HormoneId } from './src/v3/tokens';
-import { Welcome } from './src/v2/Welcome';
-import { Intro } from './src/v2/Intro';
+import { Setup, Welcome } from './src/v3/Onboarding';
 import { InstallGuide } from './src/v2/InstallGuide';
 import { shouldOfferInstall, skipInstall } from './src/util/pwa';
 import { todayISO } from './src/engine/dates';
@@ -35,7 +35,7 @@ const TABS = [
   { id: 'you', label: 'You', Icon: IconYou },
 ] as const;
 const MAIN = ['home', 'calendar', 'insights', 'you'];
-const TITLES: Record<string, string> = { you: 'You' }; // the other older screens carry their own titles
+const TITLES: Record<string, string> = {}; // older screens carry their own titles
 
 function Shell() {
   const { data, ready, decoy } = useStore();
@@ -75,7 +75,7 @@ function Shell() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (offerInstall) return <InstallGuide onSkip={() => { skipInstall(); setOfferInstall(false); }} />;
   if (s.lockEnabled && locked && !decoy) return <Lock onUnlock={() => setLocked(false)} />;
-  if (!data.onboarded) return welcomed ? <Intro /> : <Welcome onNext={() => setWelcomed(true)} />;
+  if (!data.onboarded) return welcomed ? <Setup /> : <Welcome onNext={() => setWelcomed(true)} />;
 
   // Screens not redesigned yet keep their content, inside the new frame.
   const old = (node: React.ReactNode, withBack?: boolean) => (
@@ -98,14 +98,17 @@ function Shell() {
               {tab === 'home' && <Home go={go} />}
               {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} />}
               {tab === 'insights' && <InsightsV3 go={go} />}
-              {tab === 'you' && old(<Settings />)}
+              {tab === 'you' && <You go={go} />}
+              {route === 'you' && arg && <YouScreen key={tab} id={arg as any} go={go} onBack={back} />}
+              {tab === 'doctor' && <Doctor onBack={back} />}
               {route === 'cycle' && <CycleInsight initial={(arg as any) || 'cycle'} go={go} onBack={back} onTab={(t) => setTab('cycle:' + t)} />}
               {route === 'body' && <Body initial={(arg as any) || 'explore'} go={go} onBack={back} onTab={(t) => setTab('body:' + t)} />}
               {route === 'lesson' && <LessonScreen key={tab} id={arg} go={go} onBack={back} />}
               {route === 'phase' && <PhaseDetail key={tab} ph={arg as PhaseId} go={go} onBack={back} />}
               {route === 'hormone' && <HormoneDetail key={tab} id={arg as HormoneId} onBack={back} />}
               {tab === 'delay' && old(<Delay go={go} />, true)}
-              {tab === 'wellness' && <Wellness onBack={back} />}
+              {tab === 'wellness' && <Wellness go={go} onBack={back} />}
+              {route === 'wellness' && arg && <WellnessArea key={tab} id={arg as any} go={go} onBack={back} />}
             </View>
             <Glass strong style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 28 }}>
               {TABS.map(({ id, label, Icon }) => {

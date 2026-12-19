@@ -1,28 +1,28 @@
 import { Platform } from 'react-native';
 
-// Monthlies v2: light, calm, adult. Strawberry and matcha survive only as muted accents.
+// Older (v2) components still use these names; the values now follow the v3 strawberry-milk and matcha look.
 export const c = {
-  bg: '#FBF8F4',
-  surface: '#FFFFFF',
-  ink: '#2A2421',
-  inkSoft: '#6F6560', // 5.6:1 on bg
-  inkFaint: '#A59B94',
-  line: '#ECE5DD',
-  rose: '#B9475C', // primary accent, 5.3:1 on bg
-  roseSoft: '#F7E7E9',
-  lining: '#E9A9B2',
-  liningDeep: '#D88894',
-  sage: '#6F8B69',
-  sageSoft: '#E9EFE5',
-  gold: '#C9963A',
-  goldSoft: '#F8EEDA',
-  clay: '#B0806F',
+  bg: '#F7DDE3',
+  surface: 'rgba(255,255,255,0.82)',
+  ink: '#3D2230',
+  inkSoft: '#6E4C5B', // 5.6:1 on bg
+  inkFaint: '#9C7A88',
+  line: 'rgba(142,36,69,0.14)',
+  rose: '#8E2445', // primary accent, 5.3:1 on bg
+  roseSoft: '#F3C9D3',
+  lining: '#E46C8A',
+  liningDeep: '#B23A5C',
+  sage: '#56752A',
+  sageSoft: '#E3EBCB',
+  gold: '#E2A93B',
+  goldSoft: '#F7E6BF',
+  clay: '#6B4F9A',
   black: '#000000',
 };
 
 export const phaseTint = { menstrual: c.rose, follicular: c.sage, ovulation: c.gold, luteal: c.clay } as const;
 
-export const serif = Platform.select({ ios: 'Charter', android: 'serif', default: 'Charter, "Bitstream Charter", Georgia, serif' });
-export const sans = Platform.select({ ios: undefined, android: undefined, default: 'Inter, -apple-system, system-ui, sans-serif' });
+export const serif = Platform.select({ web: '"Playfair Display", Georgia, serif', ios: 'Georgia', default: 'serif' });
+export const sans = Platform.select({ web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif', default: undefined });
 
 export const r = { sm: 12, md: 18, lg: 24, pill: 999 };

@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleProp, View, ViewStyle, use
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, r } from './tokens';
 import { Title, Ui } from './type';
-import { IconBack, IconClose } from './icons';
+import { IconBack, IconChevron, IconClose } from './icons';
 
 const blur = (px: number): ViewStyle => (Platform.OS === 'web' ? ({ backdropFilter: `blur(${px}px) saturate(140%)`, WebkitBackdropFilter: `blur(${px}px) saturate(140%)` } as any) : {});
 
@@ -155,5 +155,52 @@ export function SectionTitle({ children, right }: { children: string; right?: Re
       <Title size={22}>{children}</Title>
       {right}
     </View>
+  );
+}
+
+/** On/off switch row with a label and optional hint. */
+export function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 48 }}>
+      <View style={{ flex: 1 }}>
+        <Ui size={15} weight="600">{label}</Ui>
+        {hint ? <Ui size={13} color={c.inkSoft}>{hint}</Ui> : null}
+      </View>
+      <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? c.matcha : 'rgba(142,36,69,0.16)', alignItems: value ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** − value + stepper. */
+export function Stepper({ value, onChange, min, max, unit, label }: { value: number; onChange: (n: number) => void; min: number; max: number; unit: string; label?: string }) {
+  const btn = (txt: string, a11y: string, to: number, off: boolean) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} disabled={off} onPress={() => onChange(to)} hitSlop={6}
+      style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassStrong, borderWidth: 1, borderColor: c.line, opacity: off ? 0.35 : pressed ? 0.7 : 1 })}>
+      <Ui size={22} color={c.berry}>{txt}</Ui>
+    </Pressable>
+  );
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      {btn('−', `Less${label ? ' ' + label : ''}`, Math.max(min, value - 1), value <= min)}
+      <Ui size={17} weight="600" style={{ minWidth: 86, textAlign: 'center' }}>{value} {unit}</Ui>
+      {btn('+', `More${label ? ' ' + label : ''}`, Math.min(max, value + 1), value >= max)}
+    </View>
+  );
+}
+
+/** Settings-style row: icon tile, title, subtitle, chevron. */
+export function ListRow({ icon, title, sub, onPress, last, tone = c.berry }: { icon: React.ReactNode; title: string; sub?: string; onPress: () => void; last?: boolean; tone?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 56, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line, backgroundColor: pressed ? 'rgba(255,255,255,0.5)' : 'transparent' })}>
+      <View style={{ width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: tone === c.berry ? c.berrySoft : c.matchaSoft }}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Ui size={15} weight="600">{title}</Ui>
+        {sub ? <Ui size={13} color={c.inkSoft} numberOfLines={1}>{sub}</Ui> : null}
+      </View>
+      <IconChevron size={18} color={c.inkFaint} />
+    </Pressable>
   );
 }

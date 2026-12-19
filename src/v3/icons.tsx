@@ -106,3 +106,10 @@ export function MonogramTile({ size = 40 }: { size?: number }) {
     </Svg>
   );
 }
+
+// Settings
+export const IconCloud = make((k) => <P color={k} d="M7 18.5h10a4 4 0 00.6-7.95A5.5 5.5 0 006.9 9.3 4.6 4.6 0 007 18.5z" />);
+export const IconHeart = make((k) => <P color={k} d="M12 19.5s-7.5-4.5-7.5-10A4 4 0 0112 7.2a4 4 0 017.5 2.3c0 5.5-7.5 10-7.5 10z" />);
+export const IconShare = make((k) => <><P color={k} d="M12 3.8v11M8 7.5l4-3.7 4 3.7" /><P color={k} d="M7 11H5.5v9h13v-9H17" /></>);
+export const IconStethoscope = make((k) => <><P color={k} d="M6 4v5a4 4 0 008 0V4" /><P color={k} d="M10 13v2.5a4.5 4.5 0 009 0V13" /><Circle cx="19" cy="11" r="2" stroke={k} strokeWidth={W} /></>);
+export const IconText = make((k) => <P color={k} d="M5 7V5h14v2M12 5v14M9 19h6" />);

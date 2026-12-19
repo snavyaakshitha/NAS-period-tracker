@@ -10,10 +10,8 @@ import { predict } from '../engine/predict';
 import { fromISO, todayISO } from '../engine/dates';
 import { PhaseId } from '../engine/cycle';
 import { cycles, cycleSummary, ENOUGH, symptomStats, trends, PHASES, PhaseTrend } from '../engine/analytics';
-import { doctorSummary } from '../engine/insights';
 import { ENERGY_LEVELS, FLOW_LEVELS, LIBRARY, MOOD_LIST, PHASE_COPY, SEVERITY, SLEEP_LEVELS } from '../content/library';
 import { RED_FLAGS } from '../content/phases';
-import { shareText } from '../util/share';
 
 type Tab = 'cycle' | 'symptoms' | 'trends';
 const RANGES = [[3, '3 months'], [6, '6 months'], [12, '12 months'], [0, 'All']] as const;
@@ -108,7 +106,7 @@ function CycleTab({ months, go }: { months: number; go: (r: string) => void }) {
       <Glass style={{ padding: 16, marginTop: 12 }}>
         <Ui size={16} weight="700" color={c.berry}>Questions for your doctor</Ui>
         <Ui size={14} color={c.inkSoft} style={{ marginTop: 2 }}>A summary of your cycles and symptoms with questions to ask. It’s not a diagnosis.</Ui>
-        <View style={{ marginTop: 10, alignItems: 'flex-start' }}><Secondary label="Share summary" onPress={() => shareText('cycle-summary.txt', doctorSummary(data, today), 'Cycle summary')} /></View>
+        <View style={{ marginTop: 10, alignItems: 'flex-start' }}><Secondary label="Open doctor summary" onPress={() => go('doctor')} /></View>
       </Glass>
 
       <Glass style={{ marginTop: 12, overflow: 'hidden' }}>
