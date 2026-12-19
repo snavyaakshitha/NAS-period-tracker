@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Am I Due",
-    "slug": "am-i-due",
+    "name": "Monthlies",
+    "slug": "monthlies",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.amidue.tracker",
+      "bundleIdentifier": "app.monthlies.tracker",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,7 +25,7 @@
       }
     },
     "android": {
-      "package": "app.amidue.tracker",
+      "package": "app.monthlies.tracker",
       "adaptiveIcon": {
         "backgroundColor": "#FFF7EA",
         "foregroundImage": "./assets/android-icon-foreground.png"
