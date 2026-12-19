@@ -4,7 +4,9 @@ import { c, r } from './tokens';
 import { Say, Ui } from './type';
 import { Chip, Primary } from './ui';
 import { useStore } from '../state/store';
-import { addDays, formatLong, todayISO } from '../engine/dates';
+import { addDays, diffDays, formatLong, todayISO } from '../engine/dates';
+import { HealthImport, ImportOutcome, cycleRange } from './HealthImport';
+import { canPickFiles } from '../util/pickFile';
 
 type Msg = { from: 'app' | 'me'; text: string };
 type Step = 'last' | 'pick' | 'length' | 'conditions' | 'nudges' | 'done';
@@ -26,6 +28,9 @@ export function Intro() {
   const [pickAgo, setPickAgo] = useState(10);
   const [len, setLen] = useState<number | null>(null);
   const [conds, setConds] = useState<string[]>([]);
+  const [importing, setImporting] = useState(false);
+  const [knowsCycle, setKnowsCycle] = useState(false); // true once imported history shows the usual cycle
+  const [imported, setImported] = useState(false);
   const scroller = useRef<any>(null);
   useEffect(() => { setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 60); }, [msgs.length, step]);
 
@@ -34,11 +39,27 @@ export function Intro() {
     if (next !== 'pick') add.push({ from: 'app', text: ASK[next] });
     setMsgs((m) => [...m, ...add]); setStep(next);
   };
-  const answerLast = (n: number | null, label: string) => { setAgo(n); say(label, 'length'); };
+  const answerLast = (n: number | null, label: string) => { setAgo(n); say(label, knowsCycle ? 'conditions' : 'length'); };
   const answerLen = (n: number | null, label: string) => { setLen(n); say(label, 'conditions'); };
   const answerConds = (list: string[], label: string) => {
     setConds(list);
     if (Platform.OS === 'web') { say(label, 'done'); save(list, false); } else say(label, 'nudges');
+  };
+  // After an Apple Health import: say what was learned, then ask only what the history can't tell.
+  const afterImport = (o: ImportOutcome) => {
+    const l = o.learned;
+    const lines: Msg[] = [{ from: 'me', text: 'Imported from Apple Health' }];
+    const when = l.from && l.to && l.from !== l.to ? `, from ${monthYear(l.from)} to ${monthYear(l.to)}` : '';
+    lines.push({ from: 'app', text: `Got it. I found ${l.periods === 1 ? '1 period' : `${l.periods} periods`}${when}.` });
+    if (l.cycle) lines.push({ from: 'app', text: `Your cycle usually runs ${cycleRange(l.cycle)}, about ${l.cycle.mean} on average${l.periodDays ? `, and your period lasts about ${l.periodDays} days` : ''}.` });
+    if (l.patterns.length) lines.push({ from: 'app', text: `Something I noticed: ${l.patterns[0].charAt(0).toLowerCase()}${l.patterns[0].slice(1)}.` });
+    const recent = !!o.lastStart && diffDays(todayISO(), o.lastStart) <= (l.cycle?.high ?? 35) + 3;
+    let next: Step;
+    if (recent) next = l.cycle ? 'conditions' : 'length';
+    else { lines.push({ from: 'app', text: `Your last period in Health started ${formatLong(o.lastStart!)}. When did your most recent one start?` }); next = 'last'; }
+    if (next !== 'last') lines.push({ from: 'app', text: ASK[next] });
+    setImported(true); setKnowsCycle(!!l.cycle);
+    setMsgs((m) => [...m, ...lines]); setStep(next);
   };
   const finish = (nudges: boolean) => { say(nudges ? 'Yes please' : 'Not now', 'done'); save(conds, nudges); };
   const save = (condList: string[], nudges: boolean) => {
@@ -64,6 +85,7 @@ export function Intro() {
             <Chip label="About 3 weeks ago" onPress={() => answerLast(21, 'About 3 weeks ago')} />
             <Chip label="Pick a date" onPress={() => setStep('pick')} />
             <Chip label="I don’t remember" onPress={() => answerLast(null, 'I don’t remember')} />
+            {canPickFiles && !imported ? <Chip label="Import from Apple Health" tone={c.rose} selected onPress={() => setImporting(true)} /> : null}
           </Wrap>
         )}
         {step === 'pick' && (
@@ -101,9 +123,12 @@ export function Intro() {
         )}
         {step === 'done' && <Ui size={14} color={c.inkSoft} style={{ textAlign: 'center' }}>Opening today…</Ui>}
       </View>
+      {canPickFiles ? <HealthImport visible={importing} onClose={() => setImporting(false)} onAdded={afterImport} /> : null}
     </View>
   );
 }
+
+const monthYear = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
 function Bubble({ m }: { m: Msg }) {
   const me = m.from === 'me';

@@ -16,21 +16,28 @@ export interface CycleStats {
 }
 
 export function cycleStats(starts: string[]): CycleStats {
-  const s = [...starts].sort();
-  const lengths: number[] = [];
+  const s = [...new Set(starts)].sort();
+  const raw: number[] = [];
   for (let i = 1; i < s.length; i++) {
     const len = diffDays(s[i], s[i - 1]);
-    if (len >= 15 && len <= 90) lengths.push(len);
+    if (len >= 15 && len <= 90) raw.push(len);
   }
+  // A gap far longer than usual most often means a period wasn't logged, not a real cycle.
+  const sorted = [...raw].sort((a, b) => a - b);
+  const med = sorted.length ? sorted[sorted.length >> 1] : 0;
+  const lengths = raw.length >= 3 ? raw.filter((l) => l <= Math.max(med * 1.6, med + 12)) : raw;
   const n = lengths.length;
   const mean = n ? lengths.reduce((a, b) => a + b, 0) / n : 0;
   const sd = n > 1 ? Math.sqrt(lengths.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
   return { lengths, mean, sd, n };
 }
 
+/** How many past starts to learn from: up to a year of cycles, so the newest pattern counts most. */
+export const HISTORY_STARTS = 13;
+
 /** Cycle length used to draw the garden: observed mean, else user's guess, else 28. */
 export function effectiveParams(profile: Profile): CycleParams {
-  const st = cycleStats(profile.periodStarts.slice(-7));
+  const st = cycleStats([...profile.periodStarts].sort().slice(-HISTORY_STARTS));
   const len = st.n >= 2 ? st.mean : profile.typicalCycle ?? (st.n === 1 ? st.mean : 28);
   return normalizeParams({ cycleLength: Math.min(45, Math.round(len)), periodLength: profile.typicalPeriod });
 }
@@ -53,7 +60,7 @@ export function predict(profile: Profile, today: string): Prediction {
   if (!lastStart) {
     return { lastStart: null, cycleDay: null, windowStart: null, windowEnd: null, expected: null, confidence: 'low', halfWidth: 0, pastWindowDays: 0, daysSinceLastStart: null };
   }
-  const st = cycleStats(starts.slice(-7));
+  const st = cycleStats(starts.slice(-HISTORY_STARTS));
   const base = st.n >= 2 ? st.mean : profile.typicalCycle ?? (st.n === 1 ? st.mean : 28);
   let half: number;
   let confidence: Prediction['confidence'];

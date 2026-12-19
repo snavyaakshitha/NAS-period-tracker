@@ -5,7 +5,7 @@ Explains your cycle day by day, with a living "Body View" scene (hormones, linin
 ```bash
 npm install --legacy-peer-deps
 npm run ios        # run on an iPhone via a development build
-npm test           # engine + notification-plan tests
+npm test           # engine, notification-plan, backup-merge and Apple Health import tests
 npm run typecheck
 ```
 
@@ -20,6 +20,11 @@ npm run typecheck
 - **Discretion**: PIN lock, optional biometrics, decoy PIN (separate empty profile), discreet in-app name, quick-lock button.
 - **Accessibility**: text scale, reduce motion, plain-language mode, labelled controls, adjustable scrubber.
 - **Data**: JSON export (PIN hashes excluded); delete-all with a read-back check.
+- **Apple Health import** (`src/import/`, `src/v2/HealthImport.tsx`): choose the `export.zip` (or `export.xml`) from Health → Export All Health Data, during setup or from the You tab. It is read on the phone in small pieces (multi-GB and ZIP64 exports work), and only cycle data is kept: period days and flow, spotting, cervical mucus and cycle symptoms. Predictions then learn from up to the last 12 cycles, skipping gaps that look like an unlogged period. What you logged in Monthlies always wins over imported days.
+
+## Web app (iPhone, no App Store)
+- Live at https://snavyaakshitha.github.io/NAS-period-tracker/ — in Safari, Share → Add to Home Screen. Pushes to `main` deploy via `.github/workflows/pages.yml`.
+- Works offline (service worker in `public/sw.js`). Sign-in is by email on the web; Sign in with Apple, reminders and reading Health directly need the App Store build.
 
 ## Honest notes and gaps
 - **Rendering stack.** The spec suggested React Three Fiber + Skia. This build uses `react-native-svg` with a requestAnimationFrame clock, which runs on iOS, Android and web with one code path and is easy to test. A GL/Skia scene could replace `Scene.tsx` without touching the engine.

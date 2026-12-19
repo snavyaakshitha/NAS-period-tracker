@@ -11,6 +11,14 @@ import { todayISO } from '../engine/dates';
 import { EmailForm } from '../v2/EmailForm';
 import { confirmWeb } from '../util/pwa';
 import { useCloud } from '../cloud/CloudProvider';
+import { HealthImport, ImportOutcome } from '../v2/HealthImport';
+import { canPickFiles } from '../util/pickFile';
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+function importMessage(o: ImportOutcome): string {
+  const parts = [o.added ? plural(o.added, 'period', 'periods') : '', o.days ? plural(o.days, 'day of logs', 'days of logs') : ''].filter(Boolean);
+  return parts.length ? `Added ${parts.join(' and ')} from Apple Health.` : 'Everything in that file was already in Monthlies.';
+}
 
 export function Settings() {
   const { data, update, wipe } = useStore();
@@ -20,6 +28,8 @@ export function Settings() {
   const [pin, setPin] = useState('');
   const [decoy, setDecoy] = useState('');
   const [msg, setMsg] = useState('');
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [healthMsg, setHealthMsg] = useState('');
 
   const applyNotif = async (next: Partial<typeof s>) => {
     const merged = { ...data, settings: { ...s, ...next } };
@@ -98,6 +108,16 @@ export function Settings() {
           <Pill key={id} label={l} selected={s.conditions.includes(id)} onPress={() => set({ conditions: s.conditions.includes(id) ? s.conditions.filter((c) => c !== id) : [...s.conditions, id] })} />
         ))}</Row>
       </Card>
+
+      {canPickFiles ? (
+        <Card>
+          <H size={18}>Apple Health</H>
+          <T size={14} color={colors.cocoaSoft}>Bring in the periods you logged in the Health app. Monthlies learns your usual cycle from them.</T>
+          <View style={{ marginTop: 10, flexDirection: 'row' }}><Btn small label="Import from Apple Health" onPress={() => { setHealthMsg(''); setHealthOpen(true); }} /></View>
+          {healthMsg ? <Notice>{healthMsg}</Notice> : null}
+          <HealthImport visible={healthOpen} onClose={() => setHealthOpen(false)} onAdded={(o) => setHealthMsg(importMessage(o))} />
+        </Card>
+      ) : null}
 
       <Card>
         <H size={18}>Backup</H>

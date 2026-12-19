@@ -5,6 +5,7 @@ import { addDays, diffDays, todayISO } from '../engine/dates';
 
 export * from './types';
 import { AppData, DayLog, DEFAULT_DATA } from './types';
+import { applyHistory, History } from '../import/applyHistory';
 
 const KEY = 'sm:data:v1';
 const DECOY_KEY = 'sm:decoy:v1';
@@ -19,6 +20,7 @@ interface Ctx {
   logDay: (date: string, patch: DayLog) => void;
   markPeriodStart: (date: string) => void;
   removePeriodStart: (date: string) => void;
+  importHistory: (h: History) => void;
   wipe: () => Promise<boolean>;
 }
 
@@ -93,6 +95,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     update((d) => ({ ...d, meta: { ...d.meta, removedStarts: Array.from(new Set([...d.meta.removedStarts, date])) }, profile: { ...d.profile, periodStarts: d.profile.periodStarts.filter((s) => s !== date) } }));
   }, [update]);
 
+  /** Adds period history imported from another app (see applyHistory for how it merges). */
+  const importHistory = useCallback((h: History) => { update((d) => applyHistory(d, h).data); }, [update]);
+
   const wipe = useCallback(async () => {
     await AsyncStorage.removeItem(KEY);
     await AsyncStorage.removeItem(DECOY_KEY);
@@ -102,7 +107,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return left.every((v) => v === null); // verifiable deletion
   }, []);
 
-  const value = useMemo(() => ({ data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, wipe }), [data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, wipe]);
+  const value = useMemo(() => ({ data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, importHistory, wipe }), [data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, importHistory, wipe]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 
