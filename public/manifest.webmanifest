@@ -1,6 +1,6 @@
 {
-  "name": "Monthlies",
-  "short_name": "Monthlies",
+  "name": "monthlies: Period Tracker",
+  "short_name": "monthlies",
   "description": "A free, private cycle companion that explains what is happening in your body each day.",
   "id": "./",
   "start_url": "./",
