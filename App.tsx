@@ -3,6 +3,7 @@ import { AppState, Platform, Pressable, SafeAreaView, ScrollView, View } from 'r
 import { StatusBar } from 'expo-status-bar';
 import { colors } from './src/theme';
 import { StoreProvider, useStore } from './src/state/store';
+import { CloudProvider } from './src/cloud/CloudProvider';
 import { H, ScaleProvider, T } from './src/state/ui';
 import { Onboarding } from './src/screens/Onboarding';
 import { Today } from './src/screens/Today';
@@ -108,10 +109,12 @@ function Scaled({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <StoreProvider>
-      <Scaled>
-        <StatusBar style="dark" />
-        <Shell />
-      </Scaled>
+      <CloudProvider>
+        <Scaled>
+          <StatusBar style="dark" />
+          <Shell />
+        </Scaled>
+      </CloudProvider>
     </StoreProvider>
   );
 }

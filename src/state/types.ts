@@ -23,8 +23,14 @@ export interface Settings {
   plainLanguage: boolean;
 }
 
+export interface SyncMeta {
+  updatedAt: number; // ms, bumped on every local change
+  removedStarts: string[]; // period starts the user deleted (so a merge does not bring them back)
+}
+
 export interface AppData {
   onboarded: boolean;
+  meta: SyncMeta;
   profile: Profile;
   logs: Record<string, DayLog>;
   settings: Settings;
@@ -32,6 +38,7 @@ export interface AppData {
 
 export const DEFAULT_DATA: AppData = {
   onboarded: false,
+  meta: { updatedAt: 0, removedStarts: [] },
   profile: { periodStarts: [], typicalCycle: null, typicalPeriod: 5, irregular: false },
   logs: {},
   settings: {

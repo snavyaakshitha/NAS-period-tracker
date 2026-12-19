@@ -1,10 +1,10 @@
 # Monthlies: a free, private period tracker
 
-Explains your cycle day by day, with a living "Body View" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
+Explains your cycle day by day, with a living "Body View" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. iPhone-first. Data is saved on the phone and, after Sign in with Apple, backed up to the person's own Firebase document so a reinstall restores it. No ads, no analytics.
 
 ```bash
 npm install --legacy-peer-deps
-npm run web        # or: npm run ios / npm run android
+npm run ios        # run on an iPhone via a development build
 npm test           # engine + notification-plan tests
 npm run typecheck
 ```
@@ -28,3 +28,9 @@ npm run typecheck
 - **Not yet verified on a device.** Verified: type-check, engine/notification tests, web export, and manual browser walkthrough. Notifications, biometrics and sharing on iOS/Android are untested here.
 - **Content** is written for education and should get a clinician review before release. Localization/RTL: strings are plain and short, but are not yet extracted into a translation layer.
 - The app does not diagnose, is not contraception, and shows predictions as ranges.
+
+## Cloud backup (Firebase)
+- `src/cloud/`: Sign in with Apple → Firebase Auth; one Firestore document per person at `users/{uid}`; `merge.ts` combines phone and cloud copies (tested in `test/merge.test.ts`).
+- Fill in `src/cloud/config.ts` from the Firebase console, enable the Apple provider in Authentication, create Firestore, and publish `firestore.rules`.
+- App-lock PIN never leaves the phone. "Delete all my data" also deletes the cloud copy and the sign-in account.
+- Not yet tested on a real iPhone.

@@ -15,6 +15,7 @@ interface Ctx {
   decoy: boolean;
   setDecoy: (b: boolean) => void;
   update: (fn: (d: AppData) => AppData) => void;
+  replaceAll: (d: AppData) => void;
   logDay: (date: string, patch: DayLog) => void;
   markPeriodStart: (date: string) => void;
   removePeriodStart: (date: string) => void;
@@ -28,7 +29,7 @@ function merge(raw: string | null): AppData {
   if (!raw) return DEFAULT_DATA;
   try {
     const p = JSON.parse(raw);
-    return { ...DEFAULT_DATA, ...p, profile: { ...DEFAULT_DATA.profile, ...p.profile }, settings: { ...DEFAULT_DATA.settings, ...p.settings } };
+    return { ...DEFAULT_DATA, ...p, meta: { ...DEFAULT_DATA.meta, ...p.meta }, profile: { ...DEFAULT_DATA.profile, ...p.profile }, settings: { ...DEFAULT_DATA.settings, ...p.settings } };
   } catch { return DEFAULT_DATA; }
 }
 
@@ -47,8 +48,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const update = useCallback((fn: (d: AppData) => AppData) => {
-    setData((prev) => { const next = fn(prev); persist(next); return next; });
+    setData((prev) => {
+      const changed = fn(prev);
+      const next = { ...changed, meta: { ...changed.meta, updatedAt: Date.now() } };
+      persist(next); return next;
+    });
   }, [persist]);
+
+  /** Replace everything (used when restoring from the cloud). Does not bump updatedAt. */
+  const replaceAll = useCallback((d: AppData) => { setData(d); persist(d); }, [persist]);
 
   const setDecoy = useCallback((b: boolean) => {
     decoyRef.current = b; setDecoyState(b);
@@ -73,15 +81,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           profile = { ...profile, periodStarts: Array.from(new Set([...profile.periodStarts, date])).sort() };
         }
       }
-      return { ...d, profile, logs: { ...d.logs, [date]: log } };
+      const meta = profile === d.profile ? d.meta : { ...d.meta, removedStarts: d.meta.removedStarts.filter((s) => s !== date) };
+      return { ...d, meta, profile, logs: { ...d.logs, [date]: log } };
     });
   }, [update]);
 
   const markPeriodStart = useCallback((date: string) => {
-    update((d) => ({ ...d, profile: { ...d.profile, periodStarts: Array.from(new Set([...d.profile.periodStarts, date])).sort() } }));
+    update((d) => ({ ...d, meta: { ...d.meta, removedStarts: d.meta.removedStarts.filter((s) => s !== date) }, profile: { ...d.profile, periodStarts: Array.from(new Set([...d.profile.periodStarts, date])).sort() } }));
   }, [update]);
   const removePeriodStart = useCallback((date: string) => {
-    update((d) => ({ ...d, profile: { ...d.profile, periodStarts: d.profile.periodStarts.filter((s) => s !== date) } }));
+    update((d) => ({ ...d, meta: { ...d.meta, removedStarts: Array.from(new Set([...d.meta.removedStarts, date])) }, profile: { ...d.profile, periodStarts: d.profile.periodStarts.filter((s) => s !== date) } }));
   }, [update]);
 
   const wipe = useCallback(async () => {
@@ -93,7 +102,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return left.every((v) => v === null); // verifiable deletion
   }, []);
 
-  const value = useMemo(() => ({ data, ready, decoy, setDecoy, update, logDay, markPeriodStart, removePeriodStart, wipe }), [data, ready, decoy, setDecoy, update, logDay, markPeriodStart, removePeriodStart, wipe]);
+  const value = useMemo(() => ({ data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, wipe }), [data, ready, decoy, setDecoy, update, replaceAll, logDay, markPeriodStart, removePeriodStart, wipe]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 

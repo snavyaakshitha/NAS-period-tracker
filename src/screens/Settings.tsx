@@ -8,9 +8,11 @@ import { exportJSON } from '../engine/insights';
 import { shareText } from '../util/share';
 import { syncNotifications } from '../util/notify';
 import { todayISO } from '../engine/dates';
+import { useCloud } from '../cloud/CloudProvider';
 
 export function Settings() {
   const { data, update, wipe } = useStore();
+  const cloud = useCloud();
   const s = data.settings;
   const set = (patch: Partial<typeof s>) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
   const [pin, setPin] = useState('');
@@ -25,9 +27,13 @@ export function Settings() {
   };
 
   const confirmWipe = async () => {
-    const run = async () => { const ok = await wipe(); setMsg(ok ? 'Deleted. We checked: nothing is left on this device.' : 'Something could not be deleted.'); };
+    const run = async () => {
+      try { if (cloud.signedIn) { await cloud.deleteAccount(); } } catch { setMsg('Could not delete the cloud copy. Check your connection and try again.'); return; }
+      const ok = await wipe();
+      setMsg(ok ? (cloud.signedIn ? 'Deleted from this phone and from your cloud backup.' : 'Deleted. We checked: nothing is left on this device.') : 'Something could not be deleted.');
+    };
     if (Platform.OS === 'web') { if ((globalThis as any).confirm?.('Delete ALL your data on this device? This cannot be undone.')) run(); return; }
-    Alert.alert('Delete everything?', 'All logs and settings on this device will be erased. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
+    Alert.alert('Delete everything?', cloud.signedIn ? 'All logs and settings on this phone and in your cloud backup will be erased, and your backup account closed. This cannot be undone.' : 'All logs and settings on this device will be erased. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
   };
 
   const hrs = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`;
@@ -91,8 +97,27 @@ export function Settings() {
       </Card>
 
       <Card>
+        <H size={18}>Backup</H>
+        {!cloud.configured ? (
+          <T size={14} color={colors.cocoaSoft} style={{ marginTop: 4 }}>Cloud backup is not set up in this build yet.</T>
+        ) : cloud.signedIn ? (
+          <View>
+            <T size={15} style={{ marginTop: 4 }}>Backed up to your account{cloud.email ? ` (${cloud.email})` : ''}. If you delete the app, sign in again and everything comes back.</T>
+            <T size={13} color={colors.cocoaSoft} style={{ marginTop: 4 }}>{cloud.state === 'syncing' ? 'Saving…' : cloud.state === 'error' ? `Not saved yet: ${cloud.error}` : cloud.lastSynced ? `Last saved ${new Date(cloud.lastSynced).toLocaleTimeString()}` : ''}</T>
+            <View style={{ marginTop: 10 }}><Btn small kind="ghost" label="Sign out" onPress={() => cloud.signOut()} /></View>
+          </View>
+        ) : (
+          <View>
+            <T size={15} style={{ marginTop: 4 }}>Sign in so your data comes back if you delete the app or change phones.</T>
+            <View style={{ marginTop: 10 }}><Btn small label="Continue with Apple" onPress={() => cloud.signIn()} /></View>
+            {cloud.error ? <Notice>{cloud.error}</Notice> : null}
+          </View>
+        )}
+      </Card>
+
+      <Card>
         <H size={18}>Your data</H>
-        <T size={14} color={colors.cocoaSoft}>Everything lives on this device. Nothing is sent anywhere. No ads, no accounts, no analytics.</T>
+        <T size={14} color={colors.cocoaSoft}>Your data is saved on this phone, and to your private backup if you sign in. No ads, no analytics, never sold or shared.</T>
         <View style={{ marginTop: 10, flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Btn small kind="matcha" label="Export my data (JSON)" onPress={() => shareText('my-cycle-data.json', exportJSON(data), 'My data')} />
           <Btn small kind="danger" label="Delete all my data" onPress={confirmWipe} />
