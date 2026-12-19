@@ -38,24 +38,28 @@ const PATTERN_NAME: Record<string, string> = {
 };
 const NOT_PRESENT = new Set(['HKCategoryValueSeverityNotPresent', 'HKCategoryValuePresenceNotPresent']);
 /** Monthlies flow scale: 1 spotting, 2 light, 3 medium, 4 heavy. "Unspecified" means flow without a level. */
-const FLOW_LEVEL: Record<string, number> = {
-  HKCategoryValueMenstrualFlowLight: 2, HKCategoryValueMenstrualFlowMedium: 3,
-  HKCategoryValueMenstrualFlowHeavy: 4, HKCategoryValueMenstrualFlowUnspecified: 3,
-};
-const MUCUS_MAP: Record<string, string> = {
-  HKCategoryValueCervicalMucusQualityDry: 'dry', HKCategoryValueCervicalMucusQualitySticky: 'sticky',
-  HKCategoryValueCervicalMucusQualityCreamy: 'creamy', HKCategoryValueCervicalMucusQualityWatery: 'creamy',
-  HKCategoryValueCervicalMucusQualityEggWhite: 'eggwhite',
-};
+const LEVEL: Record<string, number> = { light: 2, medium: 3, heavy: 4, unspecified: 3 };
+/**
+ * Flow level from Health's value name. iOS 18 renamed the values (HKCategoryValueMenstrualFlowLight became
+ * HKCategoryValueVaginalBleedingLight), so only the last word is read. "None" means explicitly no flow.
+ */
+export function flowLevel(value: string): number | null {
+  const word = /(Light|Medium|Heavy|Unspecified|None)$/i.exec(value)?.[1]?.toLowerCase();
+  if (word === 'none') return null;
+  if (word) return LEVEL[word];
+  return /^\d$/.test(value) ? ([3, 2, 3, 4][+value - 1] ?? null) : 3; // numeric values from older exports; unknown names count as flow
+}
+const MUCUS_WORD: Record<string, string> = { dry: 'dry', sticky: 'sticky', creamy: 'creamy', watery: 'creamy', eggwhite: 'eggwhite' };
+const mucusOf = (value: string) => MUCUS_WORD[/(Dry|Sticky|Creamy|Watery|EggWhite)$/i.exec(value)?.[1]?.toLowerCase() ?? ''];
 
 function parseTag(tag: string): HealthRecord | null {
   const type = /type="([^"]+)"/.exec(tag)?.[1];
   const date = /startDate="(\d{4}-\d{2}-\d{2})/.exec(tag)?.[1];
   if (!type || !date) return null;
   const value = /\svalue="([^"]*)"/.exec(tag)?.[1] ?? '';
-  if (type === FLOW) return FLOW_LEVEL[value] ? { kind: 'flow', date, value } : null; // "None" = explicitly no flow
+  if (type === FLOW) return flowLevel(value) ? { kind: 'flow', date, value } : null;
   if (type === SPOTTING) return { kind: 'spotting', date, value };
-  if (type === MUCUS) return MUCUS_MAP[value] ? { kind: 'mucus', date, value: MUCUS_MAP[value] } : null;
+  if (type === MUCUS) return mucusOf(value) ? { kind: 'mucus', date, value: mucusOf(value) } : null;
   const sym = SYMPTOM_MAP[type];
   if (sym && !NOT_PRESENT.has(value)) return { kind: 'symptom', date, value: sym };
   return null;
@@ -255,7 +259,7 @@ export function summarizeHealth(records: HealthRecord[]): HealthSummary {
   const symptoms = new Map<string, Set<string>>();
   const mucus = new Map<string, string>();
   for (const r of records) {
-    if (r.kind === 'flow') { flow.set(r.date, Math.max(flow.get(r.date) ?? 0, FLOW_LEVEL[r.value] ?? 3)); if (r.cycleStart) flagged.add(r.date); }
+    if (r.kind === 'flow') { flow.set(r.date, Math.max(flow.get(r.date) ?? 0, flowLevel(r.value) ?? 3)); if (r.cycleStart) flagged.add(r.date); }
     else if (r.kind === 'spotting') spotting.add(r.date);
     else if (r.kind === 'mucus') mucus.set(r.date, r.value);
     else { const s = symptoms.get(r.date) ?? new Set<string>(); s.add(r.value); symptoms.set(r.date, s); }

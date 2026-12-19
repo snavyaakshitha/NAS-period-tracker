@@ -9,9 +9,10 @@ import { pickFile } from '../util/pickFile';
 import { HealthRecord, HealthSummary, Learned, learnFromHistory, readHealthExport, summarizeHealth } from '../import/appleHealth';
 import { looksLikeShortcutText, parseShortcutText, SHORTCUT_MARK, SHORTCUT_NAME } from '../import/shortcutText';
 import { applyHistory } from '../import/applyHistory';
+import { isPdf, readCycleSummaryPdf } from '../import/healthPdf';
 import { diffDays, formatLong, fromISO, todayISO } from '../engine/dates';
 
-const ACCEPT = '.zip,.xml,application/zip,application/x-zip-compressed,application/xml,text/xml';
+const ACCEPT = '.pdf,.zip,.xml,application/pdf,application/zip,application/x-zip-compressed,application/xml,text/xml';
 
 type Phase = 'intro' | 'setup' | 'waiting' | 'paste' | 'file' | 'reading' | 'preview' | 'empty' | 'error';
 export interface ImportOutcome { learned: Learned; added: number; days: number; lastStart: string | null }
@@ -30,19 +31,22 @@ export function HealthImport({ visible, onClose, onAdded }: { visible: boolean; 
   const [pct, setPct] = useState(0);
   const [error, setError] = useState('');
   const [pasted, setPasted] = useState('');
-  const [found, setFound] = useState<{ summary: HealthSummary; learned: Learned } | null>(null);
+  const [found, setFound] = useState<{ summary: HealthSummary; learned: Learned; fromPdf?: boolean } | null>(null);
   const run = useRef(0);
 
   // Start fresh each time the sheet opens (not on close, so it doesn't change while sliding away).
-  useEffect(() => { if (visible) { setPhase(shortcutReady() ? 'intro' : 'setup'); setFound(null); setPct(0); setPasted(''); } }, [visible]);
+  useEffect(() => { if (visible) { setPhase(shortcutReady() ? 'intro' : 'file'); setFound(null); setPct(0); setPasted(''); } }, [visible]);
   const close = () => { run.current++; onClose(); };
 
+  const showSummary = (summary: HealthSummary, fromPdf = false) => {
+    if (!summary.starts.length) { setPhase('empty'); return; }
+    setFound({ summary, learned: learnFromHistory(summary), fromPdf });
+    setPhase('preview');
+  };
   const show = (records: HealthRecord[], fromShortcut: boolean) => {
     const summary = summarizeHealth(records);
-    if (!summary.starts.length) { setPhase('empty'); return; }
-    if (fromShortcut) markReady();
-    setFound({ summary, learned: learnFromHistory(summary) });
-    setPhase('preview');
+    if (fromShortcut && summary.starts.length) markReady();
+    showSummary(summary);
   };
 
   // Opens the Shortcuts app; the shortcut reads Health and copies the period days.
@@ -75,6 +79,13 @@ export function HealthImport({ visible, onClose, onAdded }: { visible: boolean; 
     const id = ++run.current;
     setPhase('reading'); setPct(0);
     try {
+      if (await isPdf(file)) {
+        setPct(30);
+        const summary = await readCycleSummaryPdf(file);
+        if (run.current !== id) return;
+        showSummary(summary, true);
+        return;
+      }
       let shown = 0;
       const records = await readHealthExport(file, (f) => { const p = Math.floor(f * 100); if (p !== shown && run.current === id) { shown = p; setPct(p); } });
       if (run.current !== id) return;
@@ -95,7 +106,7 @@ export function HealthImport({ visible, onClose, onAdded }: { visible: boolean; 
     close();
   };
 
-  const fileLink = <TextLink label="Use a Health export file instead" onPress={() => setPhase('file')} />;
+  const fileLink = <TextLink label="Use the Health PDF instead" onPress={() => setPhase('file')} />;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
@@ -110,7 +121,7 @@ export function HealthImport({ visible, onClose, onAdded }: { visible: boolean; 
             <View>
               <Label>Apple Health</Label>
               <Say size={30} style={{ marginTop: 8, letterSpacing: -0.5 }}>Bring in your periods from Health</Say>
-              <Ui size={16} color={c.inkSoft} style={{ marginTop: 10 }}>Monthlies learns your usual rhythm from them. More cycles mean better predictions.</Ui>
+              <Ui size={16} color={c.inkSoft} style={{ marginTop: 10 }}>monthlies learns your usual rhythm from them. More cycles mean better predictions.</Ui>
               <View style={{ marginTop: 26 }}><Primary label="Import from Health" onPress={runShortcut} /></View>
               <Ui size={14} color={c.inkSoft} style={{ marginTop: 12, textAlign: 'center' }}>Opens your “{SHORTCUT_NAME}” shortcut, then come back here.</Ui>
               <TextLink label="Set up the shortcut again" onPress={() => setPhase('setup')} />
@@ -135,22 +146,21 @@ export function HealthImport({ visible, onClose, onAdded }: { visible: boolean; 
               <View style={{ marginTop: 16 }}><Primary label="Continue" onPress={() => takeText(pasted)} /></View>
             </View>
           )}
-          {phase === 'file' && <FileIntro onChoose={choose} />}
+          {phase === 'file' && <FileIntro onChoose={choose} onShortcut={() => setPhase('setup')} />}
           {phase === 'reading' && <Reading pct={pct} />}
-          {phase === 'preview' && found && <Preview learned={found.learned} onAdd={add} onCancel={close} />}
+          {phase === 'preview' && found && <Preview learned={found.learned} fromPdf={found.fromPdf} onAdd={add} onCancel={close} />}
           {phase === 'empty' && (
             <View>
               <Say size={28} style={{ letterSpacing: -0.4 }}>No periods found</Say>
-              <Ui size={16} color={c.inkSoft} style={{ marginTop: 10 }}>Health has no period days from Cycle Tracking. If you track in another app, it may not share periods with Health.</Ui>
-              <View style={{ marginTop: 24 }}><Primary label="Try again" onPress={() => setPhase(shortcutReady() ? 'intro' : 'setup')} /></View>
+              <Ui size={16} color={c.inkSoft} style={{ marginTop: 10 }}>This file has no period days in it. The quickest fix: export the Cycle Summary PDF from Health → Cycle Tracking and choose that instead.</Ui>
+              <View style={{ marginTop: 24 }}><Primary label="Try again" onPress={() => setPhase('file')} /></View>
             </View>
           )}
           {phase === 'error' && (
             <View>
               <Say size={28} style={{ letterSpacing: -0.4 }}>That didn’t work</Say>
               <Ui size={16} color={c.inkSoft} style={{ marginTop: 10 }}>{error}</Ui>
-              <View style={{ marginTop: 24 }}><Primary label="Try again" onPress={() => setPhase(shortcutReady() ? 'intro' : 'setup')} /></View>
-              {fileLink}
+              <View style={{ marginTop: 24 }}><Primary label="Try again" onPress={() => setPhase('file')} /></View>
             </View>
           )}
         </ScrollView>
@@ -190,7 +200,7 @@ function Setup({ onDone, fileLink }: { onDone: () => void; fileLink: React.React
     <View>
       <Label>One-time setup · about 3 minutes</Label>
       <Say size={28} style={{ marginTop: 8, letterSpacing: -0.4 }}>Make a shortcut that reads Health</Say>
-      <Ui size={15} color={c.inkSoft} style={{ marginTop: 10 }}>Websites can’t read Apple Health directly, so a small shortcut does it for Monthlies. After this, importing is one tap.</Ui>
+      <Ui size={15} color={c.inkSoft} style={{ marginTop: 10 }}>Websites can’t read Apple Health directly, so a small shortcut does it for monthlies. After this, importing is one tap.</Ui>
       <Steps steps={[
         <>Open the <B>Shortcuts</B> app, tap <B>+</B>, and name the shortcut <B>{SHORTCUT_NAME}</B>.</>,
         <>Add <B>Find Health Samples</B>. Set Type to <B>Menstruation</B>. Sort by <B>Start Date</B>, <B>Oldest First</B>.</>,
@@ -209,24 +219,27 @@ function Setup({ onDone, fileLink }: { onDone: () => void; fileLink: React.React
   );
 }
 
-const FILE_STEPS = [
-  'Open the Health app and tap your photo in the top right.',
-  'Tap “Export All Health Data”, then Export. It can take a minute.',
-  'Choose “Save to Files” and save it.',
-  'Come back here and choose export.zip.',
+const PDF_STEPS = [
+  'Open the Health app, tap Browse, then Cycle Tracking.',
+  'Scroll down and tap Export PDF. Pick the longest time range.',
+  'Tap the share button, then Save to Files.',
+  'Come back here and choose that PDF.',
 ];
 
-function FileIntro({ onChoose }: { onChoose: () => void }) {
+/** The main way in: the Cycle Summary PDF (fast), or a full export.zip (also brings symptoms). */
+function FileIntro({ onChoose, onShortcut }: { onChoose: () => void; onShortcut: () => void }) {
   return (
     <View>
-      <Label>Apple Health export</Label>
-      <Say size={28} style={{ marginTop: 8, letterSpacing: -0.4 }}>Import from a Health export</Say>
-      <Ui size={15} color={c.inkSoft} style={{ marginTop: 10 }}>Brings in symptoms and discharge too, not just period days.</Ui>
-      <Steps steps={FILE_STEPS} />
-      <View style={{ marginTop: 20, padding: 16, borderRadius: r.md, backgroundColor: c.sageSoft }}>
-        <Ui size={14} color={c.ink}>The file is read on this phone. Only period days, spotting, discharge and cycle symptoms are kept. Everything else in it, like heart rate or steps, is skipped and never saved.</Ui>
+      <Label>Apple Health · about 1 minute</Label>
+      <Say size={30} style={{ marginTop: 8, letterSpacing: -0.5 }}>Bring in your periods from Health</Say>
+      <Ui size={15} color={c.inkSoft} style={{ marginTop: 10 }}>Use the Cycle Summary PDF that Health makes for you. More cycles mean better predictions.</Ui>
+      <Steps steps={PDF_STEPS} />
+      <View style={{ marginTop: 22 }}><Primary label="Choose PDF or export file" onPress={onChoose} /></View>
+      <View style={{ marginTop: 18, padding: 16, borderRadius: r.md, backgroundColor: c.sageSoft }}>
+        <Ui size={14} color={c.ink}>Read on this phone only. From the PDF, monthlies keeps just your period start dates and lengths. Your name and date of birth on it are not saved.</Ui>
       </View>
-      <View style={{ marginTop: 22 }}><Primary label="Choose export.zip" onPress={onChoose} /></View>
+      <Ui size={14} color={c.inkSoft} style={{ marginTop: 14 }}>Already have a full Health export (export.zip)? Choose it with the same button. It also brings in symptoms and flow.</Ui>
+      <TextLink label="Use a Shortcut instead" onPress={onShortcut} />
     </View>
   );
 }
@@ -239,7 +252,7 @@ function Reading({ pct }: { pct: number }) {
         <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: c.rose }} />
       </View>
       <Ui size={14} color={c.inkSoft} style={{ marginTop: 10 }} accessibilityLabel={`${pct} percent`}>{pct}%</Ui>
-      <Ui size={15} color={c.inkSoft} style={{ marginTop: 18 }}>Big files can take a minute. Keep Monthlies open.</Ui>
+      <Ui size={15} color={c.inkSoft} style={{ marginTop: 18 }}>A full Health export can take a minute. Keep monthlies open.</Ui>
     </View>
   );
 }
@@ -253,7 +266,7 @@ function Fact({ big, small }: { big: string; small: string }) {
   );
 }
 
-function Preview({ learned, onAdd, onCancel }: { learned: Learned; onAdd: () => void; onCancel: () => void }) {
+function Preview({ learned, fromPdf, onAdd, onCancel }: { learned: Learned; fromPdf?: boolean; onAdd: () => void; onCancel: () => void }) {
   const { periods, from, to, cycle, periodDays, patterns } = learned;
   const sinceLast = to ? diffDays(todayISO(), to) : 0;
   const stale = !!to && sinceLast > (cycle?.high ?? 35) + 10;
@@ -273,8 +286,9 @@ function Preview({ learned, onAdd, onCancel }: { learned: Learned; onAdd: () => 
           {patterns.map((p) => <Say key={p} size={17}>{p}</Say>)}
         </View>
       ) : null}
-      {stale && to ? <Ui size={14} color={c.inkSoft} style={{ marginTop: 14 }}>Your last period in Health started {formatLong(to)}. You can add newer ones in Monthlies.</Ui> : null}
-      <View style={{ marginTop: 26 }}><Primary label="Add to Monthlies" onPress={onAdd} /></View>
+      {fromPdf ? <Ui size={14} color={c.inkSoft} style={{ marginTop: 14 }}>The PDF has start dates and lengths, not flow for each day. You can log flow in monthlies from now on.</Ui> : null}
+      {stale && to ? <Ui size={14} color={c.inkSoft} style={{ marginTop: 14 }}>Your last period in Health started {formatLong(to)}. You can add newer ones in monthlies.</Ui> : null}
+      <View style={{ marginTop: 26 }}><Primary label="Add to monthlies" onPress={onAdd} /></View>
       <Pressable accessibilityRole="button" onPress={onCancel} style={{ alignItems: 'center', paddingVertical: 14 }}>
         <Ui size={15} color={c.inkSoft}>Cancel</Ui>
       </Pressable>

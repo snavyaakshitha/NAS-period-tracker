@@ -23,6 +23,7 @@ jobs:
       - run: npm test
       - name: Serve from the repository sub-path
         run: node -e "const f='app.json',a=require('./'+f);a.expo.experiments={...(a.expo.experiments||{}),baseUrl:'/'+process.env.GITHUB_REPOSITORY.split('/')[1]};require('fs').writeFileSync(f,JSON.stringify(a,null,2))"
+      - run: node scripts/vendor-pdfjs.js
       - run: npx expo export --platform web
       - name: Give this release its own offline cache
         run: sed -i "s/__BUILD_ID__/${GITHUB_SHA::12}/" dist/sw.js
