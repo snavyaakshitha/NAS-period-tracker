@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Strawberry Matcha",
-    "slug": "strawberry-matcha-tracker",
+    "name": "Cycle Garden",
+    "slug": "cycle-garden",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.strawberrymatcha.tracker",
+      "bundleIdentifier": "app.cyclegarden.tracker",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock the app with Face ID.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,7 +25,7 @@
       }
     },
     "android": {
-      "package": "app.strawberrymatcha.tracker",
+      "package": "app.cyclegarden.tracker",
       "adaptiveIcon": {
         "backgroundColor": "#FFF7EA",
         "foregroundImage": "./assets/android-icon-foreground.png"

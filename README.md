@@ -1,4 +1,4 @@
-# Strawberry Matcha: a free, private period tracker
+# Cycle Garden: a free, private period tracker
 
 Explains your cycle day by day, with a living "Inner Garden" scene (hormones, lining, follicle and egg, cervical mucus, symptom weather) you can scrub through. Local-first: no account, no ads, no analytics, nothing leaves the device.
 
