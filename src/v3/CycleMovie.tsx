@@ -11,6 +11,7 @@ import { Glass } from './ui';
 import { CycleParams, gardenState, ovulationDay, PhaseId, phaseOf } from '../engine/cycle';
 import { phaseRuns } from './CycleRing';
 import { useStore } from '../state/store';
+import { Art } from '../art/Art';
 
 const H_IDS: HormoneId[] = ['fsh', 'lh', 'estrogen', 'progesterone'];
 const H_NOTE: Record<HormoneId, string> = { fsh: 'grows follicles', lh: 'triggers release', estrogen: 'builds lining', progesterone: 'holds lining' };
@@ -32,18 +33,26 @@ export function storyFor(day: number, p: CycleParams): { title: string; body: st
 }
 
 // ---------- Drawing ----------
+// The realistic illustration (art/system-front) with the day's changes animated on top.
+// Overlay coordinates are in a 1000 × 756 box, the image's own proportions, measured from the artwork.
 
-const TISSUE = '#F2BCC8', WALL = '#C9677F', LINING = '#D4506F', CAVITY = '#FCE8ED', OVARY = '#F5D3DA';
-const T: [number, number][] = [[140, 62], [200, 62], [170, 140]]; // the uterine cavity, lining included
-const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3;
-const tri = (k: number) => `M${T.map(([x, y]) => `${cx + (x - cx) * k} ${cy + (y - cy) * k}`).join(' L')} Z`;
-// Right tube as a curve from the uterus out to the fringes, used to move the egg along it.
-const TUBE = { p0: [214, 60], c: [258, 18], p2: [292, 58] };
-const onTube = (t: number) => {
-  const { p0, c: q, p2 } = TUBE; const u = 1 - t;
-  return [u * u * p0[0] + 2 * u * t * q[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * q[1] + t * t * p2[1]];
+const VB_W = 1000, VB_H = 756;
+const F: [number, number] = [214, 250]; // lead follicle in the left ovary
+const EGG_PATH: [number, number][] = [[70, 206], [44, 150], [52, 96], [100, 66], [170, 70], [250, 86], [320, 104], [372, 116]]; // fringes → uterus
+const along = (t: number): [number, number] => {
+  const seg = EGG_PATH.length - 1; const x = Math.max(0, Math.min(0.9999, t)) * seg; const i = Math.floor(x); const k = x - i;
+  return [EGG_PATH[i][0] + (EGG_PATH[i + 1][0] - EGG_PATH[i][0]) * k, EGG_PATH[i][1] + (EGG_PATH[i + 1][1] - EGG_PATH[i][1]) * k];
 };
-const mmToR = (mm: number) => 2.5 + (mm / 22) * 10;
+const mmToR = (mm: number) => 10 + (mm / 22) * 30;
+
+function Label({ x, y, children }: { x: number; y: number; children: string }) {
+  return (
+    <G>
+      <SvgText x={x} y={y} fontSize={34} fontWeight="700" fill="none" stroke="#fff" strokeWidth={9} strokeLinejoin="round" fontFamily={sans} textAnchor="middle" opacity={0.9}>{children}</SvgText>
+      <SvgText x={x} y={y} fontSize={34} fontWeight="700" fill={c.berry} fontFamily={sans} textAnchor="middle">{children}</SvgText>
+    </G>
+  );
+}
 
 function Diagram({ day, time, p }: { day: number; time: number; p: CycleParams }) {
   const g = gardenState(day, p);
@@ -51,74 +60,52 @@ function Diagram({ day, time, p }: { day: number; time: number; p: CycleParams }
   const story = storyFor(day, p);
   const pulse = 0.5 + 0.5 * Math.sin(time * 3);
   const lining = Math.max(0, Math.min(1, g.endometriumMm / 13));
-  const cavityK = 0.92 - lining * 0.68;
-  const F = [278, 100]; // lead follicle, right ovary
-  // Where the egg is drawn.
   let egg: { x: number; y: number; o: number } | null = null;
-  if (g.egg.state === 'maturing' || g.egg.state === 'resting') egg = { x: F[0], y: F[1], o: g.egg.state === 'maturing' ? 1 : 0 };
+  if (g.egg.state === 'maturing') egg = { x: F[0], y: F[1], o: 0.9 };
   if (g.egg.state === 'releasing') {
     const k = Math.max(0, Math.min(1, (day - (ov - 0.2)) / 0.55));
-    const [ex, ey] = onTube(1);
-    egg = { x: F[0] + (ex - F[0]) * k, y: F[1] + (ey + 6 - F[1]) * k, o: 1 };
+    egg = { x: F[0] + (EGG_PATH[0][0] - F[0]) * k, y: F[1] + (EGG_PATH[0][1] - F[1]) * k, o: 1 };
   }
-  if (g.egg.state === 'travelling') { const [x, y] = onTube(1 - g.egg.tubeProgress * 0.85); egg = { x, y, o: 1 }; }
-  if (g.egg.state === 'dissolving') { const [x, y] = onTube(0.15); egg = { x, y, o: Math.max(0, ov + 2.6 - day) }; }
-  const focusAt: Record<typeof story.focus, [number, number, number]> = {
-    lining: [170, 100, 44], follicle: [F[0], F[1], 26], egg: egg ? [egg.x, egg.y, 16] : [F[0], F[1], 20], corpus: [F[0], F[1], 24],
+  if (g.egg.state === 'travelling') { const [x, y] = along(g.egg.tubeProgress * 0.8); egg = { x, y, o: 1 }; }
+  if (g.egg.state === 'dissolving') { const [x, y] = along(0.8); egg = { x, y, o: Math.max(0, ov + 2.6 - day) }; }
+  const focus: Record<typeof story.focus, [number, number, number]> = {
+    lining: [500, 230, 130], follicle: [F[0], F[1], 70], egg: egg ? [egg.x, egg.y, 46] : [F[0], F[1], 60], corpus: [F[0], F[1], 64],
   };
-  const [fx, fy, fr] = focusAt[story.focus];
-  const drops = g.shedding > 0.05 ? [0, 1, 2] : [];
+  const [fx, fy, fr] = focus[story.focus];
+  const drops = g.shedding > 0.05 ? [0, 1, 2, 3] : [];
   return (
-    <Svg viewBox="0 0 340 224" width="100%" height="100%">
-      {/* what to look at */}
-      <Circle cx={fx} cy={fy} r={fr + 4 * pulse} fill={phaseTone[g.phase].main} opacity={0.14 + 0.1 * pulse} />
-      {/* tubes */}
-      <Path d="M126 60 Q82 18 48 58" stroke={WALL} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.85} />
-      <Path d={`M${TUBE.p0.join(' ')} Q${TUBE.c.join(' ')} ${TUBE.p2.join(' ')}`} stroke={WALL} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.85} />
-      <Path d="M126 60 Q82 18 48 58" stroke={TISSUE} strokeWidth={3} fill="none" strokeLinecap="round" />
-      <Path d={`M${TUBE.p0.join(' ')} Q${TUBE.c.join(' ')} ${TUBE.p2.join(' ')}`} stroke={TISSUE} strokeWidth={3} fill="none" strokeLinecap="round" />
-      {/* fringes, gently moving */}
-      {[-1, 1].map((s) => [0, 1, 2, 3].map((i) => {
-        const bx = s < 0 ? 48 : 292, sway = Math.sin(time * 2 + i) * 2;
-        return <Line key={`${s}${i}`} x1={bx} y1={58} x2={bx + s * (4 + i * 3) + sway} y2={66 + i * 3} stroke={WALL} strokeWidth={2} strokeLinecap="round" />;
-      }))}
-      {/* ovaries */}
-      <Ellipse cx={62} cy={100} rx={24} ry={16} fill={OVARY} stroke={WALL} strokeWidth={1.5} />
-      <Ellipse cx={278} cy={100} rx={26} ry={18} fill={OVARY} stroke={WALL} strokeWidth={1.5} />
-      {[[52, 96], [66, 106], [72, 94]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3} fill="#FFF6E8" stroke="#E7B8C2" strokeWidth={1} />)}
-      {[[262, 106], [292, 108], [266, 92]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={g.follicle.ruptured ? 2.2 : 3 + Math.min(1, day / 6)} fill="#FFF6E8" stroke="#E7B8C2" strokeWidth={1} />)}
-      {!g.follicle.ruptured ? (
-        <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.follicleMm)} fill="#FFF3DF" stroke="#E2A93B" strokeWidth={1.4} />
-      ) : (
-        <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.corpusLuteumMm) * 0.8} fill={c.gold} opacity={0.25 + 0.6 * g.follicle.corpusFade} />
-      )}
-      {/* uterus */}
-      <Path d="M118 64 C118 36 222 36 222 64 C222 102 200 128 184 146 L184 176 C184 186 156 186 156 176 L156 146 C140 128 118 102 118 64 Z" fill={TISSUE} stroke={WALL} strokeWidth={1.6} />
-      <Path d={tri(1)} fill={LINING} opacity={0.35 + 0.55 * lining} />
-      <Path d={tri(cavityK)} fill={CAVITY} />
-      <Line x1={170} y1={138} x2={170} y2={180} stroke={CAVITY} strokeWidth={3} />
-      {/* vaginal canal */}
-      <Path d="M158 184 L156 220 M182 184 L184 220" stroke={WALL} strokeWidth={1.6} opacity={0.7} />
-      {/* period: lining leaving */}
-      {drops.map((i) => {
-        const k = (time * 0.45 + i / 3) % 1;
-        return <Ellipse key={i} cx={170 + (i - 1) * 3} cy={146 + k * 70} rx={2.6} ry={3.6} fill={c.pinkDeep} opacity={g.shedding * (1 - k) * 0.95} />;
-      })}
-      {/* egg */}
-      {egg && egg.o > 0 ? (
-        <G opacity={egg.o}>
-          <Circle cx={egg.x} cy={egg.y} r={4.6 + (g.egg.state === 'travelling' ? pulse : 0)} fill="#FFFDF7" stroke={c.goldDeep} strokeWidth={1.3} />
-          <Circle cx={egg.x} cy={egg.y} r={1.6} fill={c.gold} />
-        </G>
-      ) : null}
-      {/* plain labels */}
-      <SvgText x={278} y={134} fontSize={10.5} fill={c.inkSoft} fontFamily={sans} textAnchor="middle">Ovary</SvgText>
-      <SvgText x={62} y={132} fontSize={10.5} fill={c.inkSoft} fontFamily={sans} textAnchor="middle">Ovary</SvgText>
-      <SvgText x={258} y={16} fontSize={10.5} fill={c.inkSoft} fontFamily={sans} textAnchor="middle">Tube</SvgText>
-      <Line x1={104} y1={150} x2={146} y2={112} stroke={c.inkFaint} strokeWidth={0.8} />
-      <SvgText x={102} y={162} fontSize={10.5} fill={c.inkSoft} fontFamily={sans} textAnchor="middle">Lining</SvgText>
-      <SvgText x={206} y={170} fontSize={10.5} fill={c.inkSoft} fontFamily={sans}>Cervix</SvgText>
-    </Svg>
+    <View style={{ width: '100%', aspectRatio: VB_W / VB_H }}>
+      <Art id="system-front" style={{ position: 'absolute', left: 0, top: 0, width: '100%' }} />
+      <Svg viewBox={`0 0 ${VB_W} ${VB_H}`} width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+        {/* where to look today */}
+        <Circle cx={fx} cy={fy} r={fr + 10 * pulse} fill="none" stroke="#fff" strokeWidth={5} opacity={0.55 + 0.35 * pulse} strokeDasharray="14 10" />
+        <Circle cx={fx} cy={fy} r={fr + 10 * pulse} fill={phaseTone[g.phase].main} opacity={0.1 + 0.08 * pulse} />
+        {/* lining: deeper and richer as it thickens */}
+        <Path d="M382 116 L618 116 L500 366 Z" fill="#B8284F" opacity={0.06 + 0.34 * lining} />
+        {/* lead follicle growing, then the corpus luteum */}
+        {!g.follicle.ruptured && g.follicle.follicleMm > 6 ? (
+          <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.follicleMm)} fill="#FFF4DC" opacity={0.75} stroke={c.gold} strokeWidth={4} />
+        ) : null}
+        {g.follicle.ruptured ? <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.corpusLuteumMm) * 0.9} fill={c.gold} opacity={0.2 + 0.55 * g.follicle.corpusFade} /> : null}
+        {/* period: lining leaving through the cervix and canal */}
+        {drops.map((i) => {
+          const k = (time * 0.4 + i / 4) % 1;
+          return <Ellipse key={i} cx={500 + ((i % 2) - 0.5) * 8} cy={370 + k * 350} rx={13} ry={18} fill="#9E1B3F" stroke="#fff" strokeWidth={2} opacity={Math.min(1, 0.35 + g.shedding) * (1 - k * 0.7)} />;
+        })}
+        {/* egg */}
+        {egg && egg.o > 0 ? (
+          <G opacity={egg.o}>
+            <Circle cx={egg.x} cy={egg.y} r={16 + (g.egg.state === 'travelling' ? 3 * pulse : 0)} fill="#FFFDF6" stroke={c.goldDeep} strokeWidth={4} />
+            <Circle cx={egg.x} cy={egg.y} r={6} fill={c.gold} />
+          </G>
+        ) : null}
+        <Label x={214} y={345}>Ovary</Label>
+        <Label x={786} y={345}>Ovary</Label>
+        <Label x={175} y={40}>Tube</Label>
+        <Label x={500} y={200}>Lining</Label>
+        <Label x={640} y={500}>Cervix</Label>
+      </Svg>
+    </View>
   );
 }
 
@@ -184,8 +171,8 @@ export function CycleMovie({ params, phase, today, onPhase }: {
   const tone = phaseTone[g.phase];
 
   return (
-    <Glass style={{ padding: 14, paddingBottom: 16 }}>
-      <View accessible accessibilityLabel={`Diagram, day ${shown}: ${story.title}. ${story.body}`} style={{ width: '100%', aspectRatio: 340 / 224 }}>
+    <Glass style={{ padding: 12, paddingBottom: 16 }}>
+      <View accessible accessibilityLabel={`Illustration, day ${shown}: ${story.title}. ${story.body}`}>
         <Diagram day={day} time={time} p={params} />
       </View>
 
