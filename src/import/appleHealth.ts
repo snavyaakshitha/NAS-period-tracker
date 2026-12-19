@@ -31,6 +31,11 @@ export const SYMPTOM_MAP: Record<string, string> = {
   HKCategoryTypeIdentifierMoodChanges: 'irritable',
   HKCategoryTypeIdentifierSleepChanges: 'insomnia',
 };
+/** How patterns name each symptom, in the words Health used for it. */
+const PATTERN_NAME: Record<string, string> = {
+  cramps: 'Cramps', bloating: 'Bloating', headache: 'Headaches', backache: 'Lower back pain', breast: 'Breast tenderness',
+  acne: 'Acne', nausea: 'Nausea', tired: 'Tiredness', irritable: 'Mood changes', insomnia: 'Sleep changes',
+};
 const NOT_PRESENT = new Set(['HKCategoryValueSeverityNotPresent', 'HKCategoryValuePresenceNotPresent']);
 /** Monthlies flow scale: 1 spotting, 2 light, 3 medium, 4 heavy. "Unspecified" means flow without a level. */
 const FLOW_LEVEL: Record<string, number> = {
@@ -327,7 +332,7 @@ export function learnFromHistory(s: HealthSummary): Learned {
     .filter((x) => x.total >= 3 && x.top !== 'other' && x.share >= 0.5)
     .sort((a, b) => b.total - a.total)
     .slice(0, 3)
-    .map((x) => `${SYMPTOMS.find((y) => y.id === x.sym)?.label ?? x.sym}, ${WHEN[x.top]}`);
+    .map((x) => `${PATTERN_NAME[x.sym] ?? SYMPTOMS.find((y) => y.id === x.sym)?.label ?? x.sym}, ${WHEN[x.top]}`);
 
   return {
     periods: s.periods.length,

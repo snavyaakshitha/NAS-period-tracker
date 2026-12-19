@@ -97,7 +97,7 @@ assert.equal(learned.periodDays, 5);
 assert.ok(learned.cycle && learned.cycle.mean >= 28 && learned.cycle.mean <= 29, `typical cycle ~28-29, got ${learned.cycle?.mean}`);
 assert.ok(learned.cycle!.high <= 31, 'the missed period (57 days) does not count as a cycle');
 assert.ok(learned.patterns.some((p) => p.startsWith('Cramps, mostly in the first days')), JSON.stringify(learned.patterns));
-assert.ok(learned.patterns.some((p) => p.startsWith('Headache, mostly in the week before')), JSON.stringify(learned.patterns));
+assert.ok(learned.patterns.some((p) => p.startsWith('Headaches, mostly in the week before')), JSON.stringify(learned.patterns));
 assert.equal(cycleStats(starts).lengths.includes(57), false, 'engine skips the unlogged-period gap too');
 
 // ---------- Without Health's first-day marks, dry days split periods ----------
