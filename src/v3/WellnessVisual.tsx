@@ -13,14 +13,22 @@ import { phaseRuns } from './CycleRing';
 import { GLANCE } from '../content/library';
 import { useStore } from '../state/store';
 
-export type VisualId = 'energy' | 'fitness' | 'mind';
-export const VISUAL_ART: Record<VisualId, ArtId> = { energy: 'hw-blood-vessel', fitness: 'hw-muscle', mind: 'brain-mood' };
+export type VisualId = 'energy' | 'fitness' | 'mind' | 'skin' | 'digest';
+export const VISUAL_ART: Record<VisualId, ArtId> = { energy: 'hw-blood-vessel', fitness: 'hw-muscle', mind: 'brain-mood', skin: 'skin-pore', digest: 'hw-gut' };
+export const hasVisual = (id: string): id is VisualId => id in VISUAL_ART;
 
 // How lively each picture is in each phase (0..1), from the typical patterns in the guides.
 const PACE: Record<VisualId, Record<PhaseId, number>> = {
   energy: { menstrual: 0.4, follicular: 0.8, ovulation: 1, luteal: 0.6 },
   fitness: { menstrual: 0.35, follicular: 0.85, ovulation: 1, luteal: 0.55 },
   mind: { menstrual: 0.5, follicular: 0.3, ovulation: 0.35, luteal: 0.8 }, // how strongly mood areas are stirred
+  skin: { menstrual: 0.5, follicular: 0.2, ovulation: 0.35, luteal: 0.85 }, // how much oil
+  digest: { menstrual: 0.9, follicular: 0.65, ovulation: 0.65, luteal: 0.3 }, // gut pace
+};
+const BLOAT: Record<PhaseId, number> = { menstrual: 0.55, follicular: 0.12, ovulation: 0.3, luteal: 0.8 };
+const WORD: Partial<Record<VisualId, [string, Record<PhaseId, string>]>> = {
+  skin: ['Typical oil', { menstrual: 'settling', follicular: 'lower', ovulation: 'starting to rise', luteal: 'higher' }],
+  digest: ['Typical gut pace', { menstrual: 'can be faster', follicular: 'steady', ovulation: 'steady', luteal: 'slower' }],
 };
 const CAPTION: Record<VisualId, Record<PhaseId, string>> = {
   energy: {
@@ -34,6 +42,18 @@ const CAPTION: Record<VisualId, Record<PhaseId, string>> = {
     follicular: 'Rising estrogen helps muscles recover, so harder sessions may feel easier.',
     ovulation: 'Strength often feels highest. Warm up well: some studies suggest ligaments are looser now.',
     luteal: 'Body temperature is a little higher, so steady, moderate workouts may feel better.',
+  },
+  skin: {
+    menstrual: 'Oil often settles as the period goes on, though some people still get breakouts in the first days.',
+    follicular: 'Rising estrogen tends to keep oil lower, so skin is often clearer.',
+    ovulation: 'Skin often looks its best now. Oil starts to rise again afterwards.',
+    luteal: 'Progesterone and androgens can raise oil, which can clog pores and cause breakouts before a period.',
+  },
+  digest: {
+    menstrual: 'The prostaglandins that make the uterus cramp can also speed up the gut, so looser stools are common.',
+    follicular: 'Digestion is often steady in this phase.',
+    ovulation: 'Some people notice mild bloating or a twinge around ovulation.',
+    luteal: 'Progesterone slows the gut, so bloating and constipation are more common before a period.',
   },
   mind: {
     menstrual: 'Hormones are at their lowest. Mood often lifts again as the period goes on.',
@@ -143,9 +163,60 @@ export function WellnessVisual({ id, phase, params, today }: { id: VisualId; pha
     );
   }
 
+  if (id === 'skin') {
+    // Oil (sebum) leaving the gland and rising up the pore. More of it in the luteal phase; when there's a lot,
+    // it collects at the opening as a plug and the skin around it gets a little red.
+    const P: [number, number][] = [[0.58, 0.5], [0.52, 0.47], [0.505, 0.4], [0.515, 0.3], [0.53, 0.21]];
+    const at = (k: number): [number, number] => {
+      const x = Math.max(0, Math.min(0.999, k)) * (P.length - 1); const i = Math.floor(x); const f = x - i;
+      return [(P[i][0] + (P[i + 1][0] - P[i][0]) * f) * W, (P[i][1] + (P[i + 1][1] - P[i][1]) * f) * H];
+    };
+    const n = Math.round(3 + pace * 9);
+    const swell = 0.5 + 0.5 * Math.sin(time * 1.5);
+    const clog = pace > 0.6;
+    overlay = (
+      <G>
+        <Circle cx={0.62 * W} cy={0.575 * H} r={(0.075 + 0.02 * pace) * W} fill="#F6C343" opacity={0.15 + 0.25 * pace * swell} />
+        {Array.from({ length: n }, (_, i) => {
+          const k = (time * (0.12 + 0.1 * pace) + i / n) % 1;
+          const [x, y] = at(clog ? k * 0.88 : k);
+          return <Circle key={i} cx={x} cy={y} r={9 + 5 * pace} fill="#F2C14E" stroke="#fff" strokeWidth={2} opacity={Math.min(1, k * 5, (1 - k) * 5) * 0.95} />;
+        })}
+        {clog ? <Ellipse cx={0.528 * W} cy={0.215 * H} rx={22} ry={14} fill="#E8B23C" stroke="#fff" strokeWidth={2} opacity={0.9} /> : null}
+        {clog ? <Ellipse cx={0.53 * W} cy={0.2 * H} rx={95 + 10 * swell} ry={38 + 5 * swell} fill="#E0455F" opacity={0.18 + 0.15 * swell * (pace - 0.6) * 2.5} /> : null}
+      </G>
+    );
+  }
+
+  if (id === 'digest') {
+    // A wave of movement travelling along the large intestine (faster or slower by phase), the small intestine
+    // gently swelling when bloating is common, and the uterus cramping during a period.
+    const C: [number, number][] = [[0.27, 0.58], [0.24, 0.45], [0.25, 0.33], [0.33, 0.3], [0.45, 0.32], [0.58, 0.33], [0.7, 0.3], [0.76, 0.38], [0.76, 0.5], [0.72, 0.62], [0.6, 0.66], [0.52, 0.68]];
+    const at = (k: number): [number, number] => {
+      const x = Math.max(0, Math.min(0.999, k)) * (C.length - 1); const i = Math.floor(x); const f = x - i;
+      return [(C[i][0] + (C[i + 1][0] - C[i][0]) * f) * W, (C[i][1] + (C[i + 1][1] - C[i][1]) * f) * H];
+    };
+    const head = (time * (0.04 + 0.12 * pace)) % 1;
+    const bloat = BLOAT[phase];
+    const breathe = 0.5 + 0.5 * Math.sin(time * 1.2);
+    const cramp = phase === 'menstrual' ? 0.5 + 0.5 * Math.sin(time * 3.5) : 0;
+    overlay = (
+      <G>
+        <Ellipse cx={0.51 * W} cy={0.51 * H} rx={(0.2 + 0.03 * bloat * breathe) * W} ry={(0.15 + 0.025 * bloat * breathe) * H} fill="#F08FA3" opacity={0.08 + 0.3 * bloat * breathe} />
+        {[0, 0.03, 0.06, 0.09, 0.12].map((d, i) => {
+          const [x, y] = at((head - d + 1) % 1);
+          return <Circle key={i} cx={x} cy={y} r={20 - i * 3} fill="#FFF1F4" stroke="#E46C8A" strokeWidth={2} opacity={0.85 - i * 0.15} />;
+        })}
+        {phase === 'menstrual' ? <Ellipse cx={0.5 * W} cy={0.745 * H} rx={70 + 12 * cramp} ry={55 + 10 * cramp} fill="#C2143F" opacity={0.12 + 0.2 * cramp} /> : null}
+      </G>
+    );
+  }
+
+  const word = WORD[id];
+
   return (
     <View style={{ marginBottom: 12 }}>
-      <View style={{ width: '100%', aspectRatio: e.aspect }} accessible accessibilityLabel={`${e.alt}. ${CAPTION[id][phase]}`}>
+      <View style={{ width: e.aspect < 1.1 ? '82%' : '100%', alignSelf: 'center', aspectRatio: e.aspect }} accessible accessibilityLabel={`${e.alt}. ${CAPTION[id][phase]}`}>
         <Art id={VISUAL_ART[id]} style={{ position: 'absolute', left: 0, top: 0, width: '100%' }} />
         <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
           {overlay}
@@ -155,7 +226,7 @@ export function WellnessVisual({ id, phase, params, today }: { id: VisualId; pha
         <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: r.pill, backgroundColor: tone.soft }}>
           <Ui size={12} weight="700" color={tone.deep}>{isToday ? `Today · day ${day}` : `Day ${day}`}</Ui>
         </View>
-        {id !== 'mind' ? <Ui size={12} color={c.inkSoft}>Typical energy: {GLANCE[phase].energy.word.toLowerCase()}</Ui> : <Ui size={12} color={c.inkSoft}>Typical mood: {GLANCE[phase].mood.word.toLowerCase()}</Ui>}
+        {word ? <Ui size={12} color={c.inkSoft}>{word[0]}: {word[1][phase]}</Ui> : id !== 'mind' ? <Ui size={12} color={c.inkSoft}>Typical energy: {GLANCE[phase].energy.word.toLowerCase()}</Ui> : <Ui size={12} color={c.inkSoft}>Typical mood: {GLANCE[phase].mood.word.toLowerCase()}</Ui>}
       </View>
       <Ui size={15} style={{ marginTop: 6 }}>{CAPTION[id][phase]}</Ui>
       {id === 'mind' ? (

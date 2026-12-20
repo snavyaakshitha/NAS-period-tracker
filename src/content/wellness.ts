@@ -65,7 +65,7 @@ export const WELLNESS: WellnessArea[] = [
     id: 'skin',
     title: 'Skin & Hormones',
     line: 'Why skin changes across the month, and what helps.',
-    art: 'skin-acne',
+    art: 'skin-pore',
     intro: 'Skin responds to hormones. Androgens make oil glands more active, while estrogen tends to support moisture and collagen. Many people notice their skin follows their cycle.',
     byPhase: {
       menstrual: 'Hormones are at their lowest. Skin can feel drier or more sensitive.',
@@ -115,7 +115,7 @@ export const WELLNESS: WellnessArea[] = [
     id: 'digest',
     title: 'Digestive Health',
     line: 'Bloating, gut changes and the hormones behind them.',
-    art: 'hw-digestive',
+    art: 'hw-gut',
     intro: 'The gut responds to cycle hormones too. Progesterone can slow digestion, and prostaglandins, the chemicals behind period cramps, can speed it up.',
     byPhase: {
       menstrual: 'Prostaglandins can cause looser stools or more frequent trips to the toilet.',

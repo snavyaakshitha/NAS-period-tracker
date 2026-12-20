@@ -134,6 +134,8 @@ export const ART = {
   'hw-energy': { file: 'hw-energy', aspect: WIDE, ready: false, alt: 'Healthy red blood cells' },
   'hw-digestive': { file: 'hw-digestive', aspect: WIDE, ready: false, alt: 'The digestive tract' },
   'hw-muscle': { file: 'hw-muscle', aspect: 1511 / 1024, ready: true, alt: 'Illustration: a thigh with the skin cut away to show the muscle and a cross-section of its fibre bundles' },
+  'skin-pore': { file: 'skin-pore', aspect: 806 / 839, ready: true, alt: 'Illustration: a block of skin cut away to show a hair follicle (pore) and its oil gland' },
+  'hw-gut': { file: 'hw-gut', aspect: 736 / 864, ready: true, alt: 'Illustration: the stomach and intestines in a female torso, with the uterus below' },
   'hw-blood-vessel': { file: 'hw-blood-vessel', aspect: 1514 / 465, ready: true, alt: 'Illustration: a blood vessel cut open along its length' },
   'brain-mood': { file: 'brain-mood', aspect: 1234 / 1088, ready: true, alt: 'Illustration: the brain seen from the side, cut down the middle, showing its inner structures' },
   'hw-food-iron': { file: 'hw-food-iron', aspect: WIDE, ready: false, alt: 'Iron-rich foods: lentils, spinach, tofu, seeds, lean meat and oranges' },

@@ -81,7 +81,7 @@ are listed in `docs/image-assets.md`, Group L.
 | `brain-mood.png` | Integrated, visual review completed. Medical accuracy review pending | Mid-sagittal view; pituitary ring and hormone routes measured on it |
 | `hw-muscle.png` | Integrated, visual review completed. Medical accuracy review pending | The leg runs off the top and bottom edges of the image, which is fine for this layout |
 | `hw-blood-vessel.png` | Integrated, visual review completed. Medical accuracy review pending | Empty lumen, as asked; cells are animated in code |
-| `skin-pore.png` | Pending generation | |
-| `hw-gut.png` | Pending generation | |
+| `skin-pore.png` | Integrated, visual review done, medical review pending | Split from a combined image; about 800px, not 2048. |
+| `hw-gut.png` | Integrated, visual review done, medical review pending | Split from a combined image; about 800px. Check: the sigmoid colon looks like it joins the top of the uterus (it should pass behind it). |
 
 Originals are in `art-src/original/`, cleaned masters in `art-src/`, phone sizes in `public/art/`.
