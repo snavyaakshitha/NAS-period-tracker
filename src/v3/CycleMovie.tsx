@@ -210,8 +210,8 @@ function Diagram({ day, time, p }: { day: number; time: number; p: CycleParams }
 
 // ---------- The player ----------
 
-export function CycleMovie({ params, phase, today, onPhase }: {
-  params: CycleParams; phase: PhaseId; today: number | null; onPhase?: (ph: PhaseId) => void;
+export function CycleMovie({ params, phase, today, onPhase, startPaused }: {
+  params: CycleParams; phase: PhaseId; today: number | null; onPhase?: (ph: PhaseId) => void; startPaused?: boolean;
 }) {
   const { data } = useStore();
   const still = data.settings.reduceMotion;
@@ -219,9 +219,9 @@ export function CycleMovie({ params, phase, today, onPhase }: {
   const run = runs.find((x) => x[0] === phase) ?? runs[0];
   const startAt = today != null && phaseOf(today, params) === phase ? today : run[1];
   const [day, setDay] = useState(startAt);
-  const [playing, setPlaying] = useState(!still);
+  const [playing, setPlaying] = useState(!still && !startPaused);
   const [time, setTime] = useState(0);
-  const st = useRef({ day: startAt, playing: !still, from: run[1], to: run[2], hold: 0 });
+  const st = useRef({ day: startAt, playing: !still && !startPaused, from: run[1], to: run[2], hold: 0 });
 
   // A new phase chosen from outside: jump to its start (or today, if today is in it).
   useEffect(() => {

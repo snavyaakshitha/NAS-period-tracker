@@ -6,6 +6,7 @@ import { Glass, RoundButton, SectionTitle, Sheet, Primary, Secondary } from './u
 import { IconBell, IconCalendar, IconCycle, IconChart, IconChevron, IconDumbbell, IconLog, IconUterus, IconYou, MonogramTile, SymptomIcon } from './icons';
 import { CycleRing } from './CycleRing';
 import { HormonesToday } from './Hormones';
+import { CycleMovie } from './CycleMovie';
 import { greeting, useCycle } from './useCycle';
 import { phaseOf } from '../engine/cycle';
 import { addDays, formatShort } from '../engine/dates';
@@ -19,6 +20,7 @@ export function Home({ go }: { go: Go }) {
   const { width } = useWindowDimensions();
   const [pick, setPick] = useState<number | null>(null);
   const [sheet, setSheet] = useState<null | 'glance' | 'estimates'>(null);
+  const [bodyPh, setBodyPh] = useState<ReturnType<typeof phaseOf> | null>(null);
   const shown = pick ?? day ?? 1;
   const ph = phaseOf(shown, params);
   const tone = phaseTone[ph];
@@ -82,6 +84,15 @@ export function Home({ go }: { go: Go }) {
           <Stat icon={<IconCycle size={24} />} top="Cycle length" value={`${params.cycleLength} days`} />
           <Stat icon={<SymptomIcon id="twinge" size={24} color={c.matchaDeep} />} top="Fertile window" value={late ? 'After period' : fertile ? (fertile[0].slice(5, 7) === fertile[1].slice(5, 7) ? `${formatShort(fertile[0])}–${Number(fertile[1].slice(8))}` : `${formatShort(fertile[0])}–${formatShort(fertile[1])}`) : '—'} />
         </Glass>
+      ) : null}
+
+      {day != null ? (
+        <View>
+          <SectionTitle right={<Pressable accessibilityRole="button" onPress={() => go('phase:' + (bodyPh ?? phaseOf(day, params)))} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center' }}><Ui size={14} color={c.ink}>Every phase</Ui><IconChevron size={16} color={c.ink} /></Pressable>}>
+            Your body today
+          </SectionTitle>
+          <CycleMovie params={params} phase={bodyPh ?? phaseOf(day, params)} today={day} onPhase={setBodyPh} startPaused />
+        </View>
       ) : null}
 
       {day != null ? (
