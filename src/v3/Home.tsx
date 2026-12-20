@@ -6,7 +6,8 @@ import { Glass, RoundButton, SectionTitle, Sheet, Primary, Secondary } from './u
 import { IconBell, IconCalendar, IconCycle, IconChart, IconChevron, IconDumbbell, IconLog, IconUterus, IconYou, MonogramTile, SymptomIcon } from './icons';
 import { CycleRing } from './CycleRing';
 import { HormonesToday } from './Hormones';
-import { CycleMovie } from './CycleMovie';
+import { storyFor } from './CycleMovie';
+import { Art } from '../art/Art';
 import { greeting, useCycle } from './useCycle';
 import { phaseOf } from '../engine/cycle';
 import { addDays, formatShort } from '../engine/dates';
@@ -20,7 +21,6 @@ export function Home({ go }: { go: Go }) {
   const { width } = useWindowDimensions();
   const [pick, setPick] = useState<number | null>(null);
   const [sheet, setSheet] = useState<null | 'glance' | 'estimates'>(null);
-  const [bodyPh, setBodyPh] = useState<ReturnType<typeof phaseOf> | null>(null);
   const shown = pick ?? day ?? 1;
   const ph = phaseOf(shown, params);
   const tone = phaseTone[ph];
@@ -87,12 +87,15 @@ export function Home({ go }: { go: Go }) {
       ) : null}
 
       {day != null ? (
-        <View>
-          <SectionTitle right={<Pressable accessibilityRole="button" onPress={() => go('phase:' + (bodyPh ?? phaseOf(day, params)))} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center' }}><Ui size={14} color={c.ink}>Every phase</Ui><IconChevron size={16} color={c.ink} /></Pressable>}>
-            Your body today
-          </SectionTitle>
-          <CycleMovie params={params} phase={bodyPh ?? phaseOf(day, params)} today={day} onPhase={setBodyPh} startPaused />
-        </View>
+        <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginTop: 14 }} onPress={() => go('phase:' + phaseOf(day, params))} label="Your body today: see what’s happening, animated">
+          <View style={{ width: 92, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.5)' }}><Art id="system-front" width={92} /></View>
+          <View style={{ flex: 1 }}>
+            <Ui size={12} weight="700" color={tone.deep}>YOUR BODY TODAY</Ui>
+            <Ui size={16} weight="700" style={{ marginTop: 2 }}>{storyFor(day, params).title}</Ui>
+            <Ui size={13} color={c.inkSoft} style={{ marginTop: 2 }}>Watch what’s happening inside, day by day</Ui>
+          </View>
+          <IconChevron size={20} color={c.inkSoft} />
+        </Glass>
       ) : null}
 
       {day != null ? (
