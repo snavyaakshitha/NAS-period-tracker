@@ -4,7 +4,7 @@
 // It is a teaching illustration, not a scan, and the days are estimates.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Text as SvgText } from 'react-native-svg';
 import { c, hormone, HormoneId, phase as phaseTone, r, sans } from './tokens';
 import { Title, Ui } from './type';
 import { Glass } from './ui';
@@ -33,78 +33,177 @@ export function storyFor(day: number, p: CycleParams): { title: string; body: st
 }
 
 // ---------- Drawing ----------
-// The realistic illustration (art/system-front) with the day's changes animated on top.
-// Overlay coordinates are in a 1000 × 756 box, the image's own proportions, measured from the artwork.
+// The realistic illustration (art/system-front) with the day's changes animated on top, and a camera
+// that moves in to where things are happening. Coordinates are in a 1000 × 756 box, the image's own
+// proportions, measured from the artwork.
 
 const VB_W = 1000, VB_H = 756;
-const F: [number, number] = [214, 250]; // lead follicle in the left ovary
+const F: [number, number] = [214, 252]; // lead follicle in the left ovary
+const SMALL: [number, number][] = [[166, 238], [196, 288], [252, 276], [176, 272], [246, 226], [222, 300]];
 const EGG_PATH: [number, number][] = [[70, 206], [44, 150], [52, 96], [100, 66], [170, 70], [250, 86], [320, 104], [372, 116]]; // fringes → uterus
+const CAVITY = 'M382 116 L618 116 L500 366 Z';
+const CANAL = 'M500 352 C492 400 508 440 500 480 S492 600 500 650 S506 720 500 760';
 const along = (t: number): [number, number] => {
   const seg = EGG_PATH.length - 1; const x = Math.max(0, Math.min(0.9999, t)) * seg; const i = Math.floor(x); const k = x - i;
   return [EGG_PATH[i][0] + (EGG_PATH[i + 1][0] - EGG_PATH[i][0]) * k, EGG_PATH[i][1] + (EGG_PATH[i + 1][1] - EGG_PATH[i][1]) * k];
 };
-const mmToR = (mm: number) => 10 + (mm / 22) * 30;
+const quad = (a: number[], q: number[], b: number[], t: number): [number, number] => {
+  const u = 1 - t; return [u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1]];
+};
+const mmToR = (mm: number) => 8 + (mm / 22) * 40;
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+// Hormones travelling to where they act. From the brain (top of the picture) to the ovary; from the ovary to the lining.
+const ROUTES: Record<HormoneId, [number[], number[], number[]]> = {
+  fsh: [[300, -40], [330, 120], [F[0] + 20, F[1] - 20]],
+  lh: [[200, -40], [140, 120], [F[0] - 10, F[1] - 30]],
+  estrogen: [[F[0] + 30, F[1]], [360, 300], [470, 210]],
+  progesterone: [[F[0] + 30, F[1] - 10], [340, 160], [480, 170]],
+};
 
-function Label({ x, y, children }: { x: number; y: number; children: string }) {
+function Label({ x, y, s, children }: { x: number; y: number; s: number; children: string }) {
+  const f = 32 / s;
   return (
     <G>
-      <SvgText x={x} y={y} fontSize={34} fontWeight="700" fill="none" stroke="#fff" strokeWidth={9} strokeLinejoin="round" fontFamily={sans} textAnchor="middle" opacity={0.9}>{children}</SvgText>
-      <SvgText x={x} y={y} fontSize={34} fontWeight="700" fill={c.berry} fontFamily={sans} textAnchor="middle">{children}</SvgText>
+      <SvgText x={x} y={y} fontSize={f} fontWeight="700" fill="none" stroke="#fff" strokeWidth={f / 3.5} strokeLinejoin="round" fontFamily={sans} textAnchor="middle" opacity={0.9}>{children}</SvgText>
+      <SvgText x={x} y={y} fontSize={f} fontWeight="700" fill={c.berry} fontFamily={sans} textAnchor="middle">{children}</SvgText>
     </G>
   );
+}
+
+/** Where the camera looks: [x, y, zoom]. */
+function shot(focus: 'lining' | 'follicle' | 'egg' | 'corpus', phase: PhaseId): [number, number, number] {
+  if (phase === 'menstrual') return [500, 420, 1.3];
+  if (focus === 'follicle') return [290, 250, 1.75];
+  if (focus === 'egg') return [190, 180, 1.85];
+  if (focus === 'corpus') return [330, 230, 1.5];
+  return [500, 300, 1.3];
 }
 
 function Diagram({ day, time, p }: { day: number; time: number; p: CycleParams }) {
   const g = gardenState(day, p);
   const ov = ovulationDay(p);
   const story = storyFor(day, p);
-  const pulse = 0.5 + 0.5 * Math.sin(time * 3);
-  const lining = Math.max(0, Math.min(1, g.endometriumMm / 13));
-  let egg: { x: number; y: number; o: number } | null = null;
-  if (g.egg.state === 'maturing') egg = { x: F[0], y: F[1], o: 0.9 };
-  if (g.egg.state === 'releasing') {
-    const k = Math.max(0, Math.min(1, (day - (ov - 0.2)) / 0.55));
-    egg = { x: F[0] + (EGG_PATH[0][0] - F[0]) * k, y: F[1] + (EGG_PATH[0][1] - F[1]) * k, o: 1 };
+  const [W, setW] = useState(0);
+  const cam = useRef<{ v: [number, number, number]; t: number } | null>(null);
+  const target = shot(story.focus, g.phase);
+  if (!cam.current) cam.current = { v: target, t: time };
+  else {
+    const k = clamp01((time - cam.current.t) * 2.2);
+    cam.current = { v: cam.current.v.map((x, i) => x + (target[i] - x) * k) as [number, number, number], t: time };
   }
-  if (g.egg.state === 'travelling') { const [x, y] = along(g.egg.tubeProgress * 0.8); egg = { x, y, o: 1 }; }
-  if (g.egg.state === 'dissolving') { const [x, y] = along(0.8); egg = { x, y, o: Math.max(0, ov + 2.6 - day) }; }
-  const focus: Record<typeof story.focus, [number, number, number]> = {
-    lining: [500, 230, 130], follicle: [F[0], F[1], 70], egg: egg ? [egg.x, egg.y, 46] : [F[0], F[1], 60], corpus: [F[0], F[1], 64],
-  };
-  const [fx, fy, fr] = focus[story.focus];
-  const drops = g.shedding > 0.05 ? [0, 1, 2, 3] : [];
+  const [cx, cy, s] = cam.current.v;
+  const H = W * VB_H / VB_W, u = W / VB_W;
+  const tx = Math.max(-(s - 1) * W / 2, Math.min((s - 1) * W / 2, -s * (cx - VB_W / 2) * u));
+  const ty = Math.max(-(s - 1) * H / 2, Math.min((s - 1) * H / 2, -s * (cy - VB_H / 2) * u));
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 3);
+  const lining = clamp01(g.endometriumMm / 13);
+  const shed = g.phase === 'menstrual' ? Math.max(0.35, g.shedding) : g.shedding;
+  const leadR = mmToR(g.follicle.follicleMm);
+  const early = clamp01((day - 1) / 5);
+  // The egg: inside the lead follicle, bursting out, then moving along the tube.
+  let egg: { x: number; y: number; o: number; r: number } | null = null;
+  if (!g.follicle.ruptured && leadR > 18) egg = { x: F[0], y: F[1], o: 1, r: 6 + clamp01((leadR - 18) / 30) * 7 };
+  let burst = 0;
+  if (g.egg.state === 'releasing') {
+    const k = clamp01((day - (ov - 0.2)) / 0.55);
+    burst = k;
+    egg = { x: F[0] + (EGG_PATH[0][0] - F[0]) * k, y: F[1] + (EGG_PATH[0][1] - F[1]) * k, o: 1, r: 13 };
+  }
+  if (g.egg.state === 'travelling') { const [x, y] = along(g.egg.tubeProgress * 0.8); egg = { x, y, o: 1, r: 13 }; }
+  if (g.egg.state === 'dissolving') { const [x, y] = along(0.8); egg = { x, y, o: clamp01(ov + 2.6 - day), r: 13 * clamp01(ov + 2.6 - day) + 4 }; }
+  const trail = g.egg.state === 'travelling' ? [0.06, 0.12, 0.18].map((d) => along(Math.max(0, g.egg.tubeProgress * 0.8 - d))) : [];
+
+  // Hormone particles: more dots when the level is higher.
+  const dots: React.ReactNode[] = [];
+  (['fsh', 'lh', 'estrogen', 'progesterone'] as HormoneId[]).forEach((id) => {
+    let level = g.hormones[id];
+    if (id === 'estrogen' && g.follicle.ruptured) level *= 0.6;
+    if (id === 'progesterone' && !g.follicle.ruptured) level = 0;
+    const n = level < 0.22 ? 0 : Math.round(level * 7);
+    const [a, q, b] = ROUTES[id];
+    for (let i = 0; i < n; i++) {
+      const t = (time * 0.28 + i / n + (id.length * 0.13)) % 1;
+      const [x, y] = quad(a, q, b, t);
+      dots.push(<Circle key={id + i} cx={x} cy={y} r={8 / Math.sqrt(s)} fill={hormone[id].main} stroke="#fff" strokeWidth={2.5 / s} opacity={Math.min(1, t * 5, (1 - t) * 5)} />);
+    }
+  });
+
   return (
-    <View style={{ width: '100%', aspectRatio: VB_W / VB_H }}>
-      <Art id="system-front" style={{ position: 'absolute', left: 0, top: 0, width: '100%' }} />
-      <Svg viewBox={`0 0 ${VB_W} ${VB_H}`} width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-        {/* where to look today */}
-        <Circle cx={fx} cy={fy} r={fr + 10 * pulse} fill="none" stroke="#fff" strokeWidth={5} opacity={0.55 + 0.35 * pulse} strokeDasharray="14 10" />
-        <Circle cx={fx} cy={fy} r={fr + 10 * pulse} fill={phaseTone[g.phase].main} opacity={0.1 + 0.08 * pulse} />
-        {/* lining: deeper and richer as it thickens */}
-        <Path d="M382 116 L618 116 L500 366 Z" fill="#B8284F" opacity={0.06 + 0.34 * lining} />
-        {/* lead follicle growing, then the corpus luteum */}
-        {!g.follicle.ruptured && g.follicle.follicleMm > 6 ? (
-          <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.follicleMm)} fill="#FFF4DC" opacity={0.75} stroke={c.gold} strokeWidth={4} />
-        ) : null}
-        {g.follicle.ruptured ? <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.corpusLuteumMm) * 0.9} fill={c.gold} opacity={0.2 + 0.55 * g.follicle.corpusFade} /> : null}
-        {/* period: lining leaving through the cervix and canal */}
-        {drops.map((i) => {
-          const k = (time * 0.4 + i / 4) % 1;
-          return <Ellipse key={i} cx={500 + ((i % 2) - 0.5) * 8} cy={370 + k * 350} rx={13} ry={18} fill="#9E1B3F" stroke="#fff" strokeWidth={2} opacity={Math.min(1, 0.35 + g.shedding) * (1 - k * 0.7)} />;
-        })}
-        {/* egg */}
-        {egg && egg.o > 0 ? (
-          <G opacity={egg.o}>
-            <Circle cx={egg.x} cy={egg.y} r={16 + (g.egg.state === 'travelling' ? 3 * pulse : 0)} fill="#FFFDF6" stroke={c.goldDeep} strokeWidth={4} />
-            <Circle cx={egg.x} cy={egg.y} r={6} fill={c.gold} />
+    <View style={{ width: '100%', aspectRatio: VB_W / VB_H, overflow: 'hidden', borderRadius: 18 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', transform: [{ translateX: tx }, { translateY: ty }, { scale: s }] }}>
+        <Art id="system-front" style={{ position: 'absolute', left: 0, top: 0, width: '100%' }} />
+        <Svg viewBox={`0 0 ${VB_W} ${VB_H}`} width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+          <Defs>
+            <ClipPath id="cav"><Path d={CAVITY} /></ClipPath>
+          </Defs>
+
+          {/* the lining: a soft band on the inner walls, thicker as it builds */}
+          <G clipPath="url(#cav)">
+            <Path d={CAVITY} fill={g.phase === 'menstrual' ? '#9E1B3F' : '#FBD9E1'} opacity={g.phase === 'menstrual' ? 0.45 + 0.2 * pulse : 0.35} />
+            <Path d={CAVITY} fill="none" stroke={g.phase === 'menstrual' ? '#8E1535' : '#D23E63'} strokeWidth={2 * (6 + lining * 46)} strokeLinejoin="round"
+              strokeDasharray={g.phase === 'menstrual' ? '46 18' : undefined} strokeDashoffset={g.phase === 'menstrual' ? -time * 30 : 0} opacity={0.55 + 0.3 * lining} />
+            {g.phase !== 'menstrual' ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <Circle key={i} cx={392 + i * 30} cy={124 + (i % 2) * 10} r={3 + lining * 4} fill="#B0173F" opacity={0.25 + lining * 0.4} />
+            )) : null}
           </G>
-        ) : null}
-        <Label x={214} y={345}>Ovary</Label>
-        <Label x={786} y={345}>Ovary</Label>
-        <Label x={175} y={40}>Tube</Label>
-        <Label x={500} y={200}>Lining</Label>
-        <Label x={640} y={500}>Cervix</Label>
-      </Svg>
+
+          {/* period: blood and lining leaving through the cervix and vaginal canal */}
+          {shed > 0.05 ? (
+            <G>
+              <Path d={CANAL} stroke="#7E0E2C" strokeWidth={10 + 16 * shed} fill="none" strokeLinecap="round" opacity={0.55 * shed + 0.2} />
+              <Path d={CANAL} stroke="#C2143F" strokeWidth={6 + 10 * shed} fill="none" strokeLinecap="round" strokeDasharray="34 22" strokeDashoffset={-time * 110} opacity={0.9} />
+              {[0, 1, 2, 3, 4].map((i) => {
+                const k = (time * 0.55 + i / 5) % 1;
+                const [x, y] = [500 + Math.sin(i * 2 + time) * 6, 360 + k * 400];
+                return <Ellipse key={i} cx={x} cy={y} rx={11} ry={15} fill="#A8102F" stroke="#fff" strokeWidth={1.5} opacity={shed * Math.min(1, (1 - k) * 3)} />;
+              })}
+            </G>
+          ) : null}
+
+          {/* follicles: a group starts growing, one takes the lead and holds the egg */}
+          {!g.follicle.ruptured ? SMALL.map(([x, y], i) => {
+            const r = day < 5 ? 8 + early * 10 + (i % 3) : Math.max(6, 18 - (day - 5) * 1.2 + (i % 3));
+            return <Circle key={i} cx={x} cy={y} r={r} fill="#FFF1E4" stroke="#D98A9E" strokeWidth={1.5} opacity={0.6} />;
+          }) : null}
+          {!g.follicle.ruptured && g.follicle.follicleMm > 5 ? (
+            <G>
+              <Circle cx={F[0]} cy={F[1]} r={leadR + 6 * pulse} fill={c.gold} opacity={0.18} />
+              <Circle cx={F[0]} cy={F[1]} r={leadR} fill="#FFF1D2" stroke={c.gold} strokeWidth={4} opacity={0.95} />
+            </G>
+          ) : null}
+          {/* ovulation: the follicle bursts */}
+          {burst > 0 && burst < 1 ? (
+            <G>
+              <Circle cx={F[0]} cy={F[1]} r={30 + burst * 70} fill="none" stroke={c.gold} strokeWidth={8 * (1 - burst)} opacity={1 - burst} />
+              {[0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.05; return <Circle key={i} cx={F[0] + Math.cos(a) * (20 + burst * 80)} cy={F[1] + Math.sin(a) * (20 + burst * 80)} r={5} fill="#FFE7A8" opacity={1 - burst} />; })}
+            </G>
+          ) : null}
+          {/* the fringes of the tube sweep the egg in */}
+          {g.egg.state === 'releasing' || g.egg.state === 'travelling' ? (
+            <Ellipse cx={62} cy={196} rx={46 + 8 * pulse} ry={40 + 6 * pulse} fill="none" stroke={c.gold} strokeWidth={4} strokeDasharray="10 8" opacity={0.8} />
+          ) : null}
+          {/* corpus luteum, making progesterone */}
+          {g.follicle.ruptured ? <Circle cx={F[0]} cy={F[1]} r={mmToR(g.follicle.corpusLuteumMm) * 0.9 + 4 * pulse * g.follicle.corpusFade} fill="#F2B530" stroke="#fff" strokeWidth={3} opacity={0.15 + 0.45 * g.follicle.corpusFade} /> : null}
+
+          {dots}
+
+          {/* the egg */}
+          {trail.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={9 - i * 2} fill="#FFF6D8" opacity={0.6 - i * 0.18} />)}
+          {egg && egg.o > 0 ? (
+            <G opacity={egg.o}>
+              <Circle cx={egg.x} cy={egg.y} r={egg.r + 4 + 3 * pulse} fill="#FFF6D8" opacity={0.6} />
+              <Circle cx={egg.x} cy={egg.y} r={egg.r} fill="#FFFDF6" stroke={c.goldDeep} strokeWidth={3} />
+              <Circle cx={egg.x} cy={egg.y} r={egg.r * 0.38} fill={c.gold} />
+            </G>
+          ) : null}
+
+          <Label x={214} y={345} s={s}>{g.follicle.ruptured ? 'Corpus luteum' : egg && egg.x === F[0] ? 'Egg in follicle' : 'Ovary'}</Label>
+          <Label x={175} y={40} s={s}>Tube</Label>
+          <Label x={500} y={g.phase === 'menstrual' ? 250 : 92} s={s}>{g.phase === 'menstrual' ? 'Lining shedding' : 'Lining'}</Label>
+          {shed > 0.05 ? <Label x={620} y={600} s={s}>Period flow</Label> : <Label x={640} y={500} s={s}>Cervix</Label>}
+        </Svg>
+      </View>
     </View>
   );
 }
@@ -122,12 +221,12 @@ export function CycleMovie({ params, phase, today, onPhase }: {
   const [day, setDay] = useState(startAt);
   const [playing, setPlaying] = useState(!still);
   const [time, setTime] = useState(0);
-  const [w, setW] = useState(0);
   const st = useRef({ day: startAt, playing: !still, from: run[1], to: run[2], hold: 0 });
 
   // A new phase chosen from outside: jump to its start (or today, if today is in it).
   useEffect(() => {
-    const s = today != null && phaseOf(today, params) === phase ? today : run[1];
+    const cur = st.current.day;
+    const s = cur >= run[1] && cur < run[2] + 1 ? cur : today != null && phaseOf(today, params) === phase ? today : run[1];
     st.current = { ...st.current, day: s, from: run[1], to: run[2], hold: 0 };
     setDay(s);
   }, [phase, params.cycleLength, params.periodLength, params.lutealLength]);
@@ -141,7 +240,7 @@ export function CycleMovie({ params, phase, today, onPhase }: {
       const s = st.current;
       if (s.playing) {
         const len = s.to - s.from + 1;
-        const speed = Math.max(0.45, Math.min(1.6, len / 7)); // each phase takes about 7 seconds
+        const speed = Math.max(0.4, Math.min(1.4, len / 10)); // each phase takes about 10 seconds
         if (s.hold > 0) s.hold -= dt;
         else {
           s.day += dt * speed;
@@ -186,6 +285,7 @@ export function CycleMovie({ params, phase, today, onPhase }: {
 
       {/* hormones on this day */}
       <View style={{ marginTop: 12, gap: 7 }}>
+        <Ui size={12} color={c.inkSoft}>The moving coloured dots in the picture are these hormones, travelling to where they act.</Ui>
         {H_IDS.map((id) => {
           const v = g.hormones[id];
           return (
@@ -208,18 +308,22 @@ export function CycleMovie({ params, phase, today, onPhase }: {
             {playing ? <Path d="M4 2h3v12H4zM9 2h3v12H9z" fill="#fff" /> : <Path d="M4 2l10 6-10 6z" fill="#fff" />}
           </Svg>
         </Pressable>
-        <Pressable accessibilityRole="adjustable" accessibilityLabel={`Cycle day ${shown} of ${L}`}
+        <View accessible accessibilityRole="adjustable" accessibilityLabel={`Cycle day ${shown} of ${L}`}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => jump(shown + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
-          onLayout={(e) => setW(e.nativeEvent.layout.width)}
-          onPress={(e) => w && jump(Math.floor((e.nativeEvent.locationX / w) * L) + 1)}
           style={{ flex: 1, height: 40, justifyContent: 'center' }}>
           <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden' }}>
             {runs.map(([ph, a, b]) => <View key={ph + a} style={{ flex: b - a + 1, backgroundColor: ph === phase ? phaseTone[ph].main : phaseTone[ph].soft }} />)}
           </View>
-          {today != null ? <View style={{ position: 'absolute', left: `${((today - 0.5) / L) * 100}%`, top: 4, width: 2, height: 32, marginLeft: -1, backgroundColor: c.ink, opacity: 0.5 }} /> : null}
-          <View style={{ position: 'absolute', left: `${((day - 0.5) / L) * 100}%`, top: 9, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#fff', borderWidth: 3, borderColor: tone.deep }} />
-        </Pressable>
+          {today != null ? <View pointerEvents="none" style={{ position: 'absolute', left: `${((today - 0.5) / L) * 100}%`, top: 4, width: 2, height: 32, marginLeft: -1, backgroundColor: c.ink, opacity: 0.5 }} /> : null}
+          <View pointerEvents="none" style={{ position: 'absolute', left: `${((day - 0.5) / L) * 100}%`, top: 9, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#fff', borderWidth: 3, borderColor: tone.deep }} />
+          {/* one tap target per day, laid over the bar */}
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row' }}>
+            {Array.from({ length: L }, (_, i) => (
+              <Pressable key={i} accessible={false} onPress={() => jump(i + 1)} style={{ flex: 1, height: '100%' }} />
+            ))}
+          </View>
+        </View>
         {today != null ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Go to today, day ${today}`} onPress={() => jump(today)}
             style={{ paddingHorizontal: 12, height: 34, borderRadius: r.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? c.berry : c.glassStrong, borderWidth: 1, borderColor: c.line }}>
