@@ -73,3 +73,15 @@ review before the App Store.
 
 The four condition pictures for Reproductive Health (PCOS, endometriosis, fibroids, ovarian cysts)
 are listed in `docs/image-assets.md`, Group L.
+
+## Status (received so far)
+
+| File | Status | Notes |
+|---|---|---|
+| `brain-mood.png` | Integrated, visual review completed. Medical accuracy review pending | Mid-sagittal view; pituitary ring and hormone routes measured on it |
+| `hw-muscle.png` | Integrated, visual review completed. Medical accuracy review pending | The leg runs off the top and bottom edges of the image, which is fine for this layout |
+| `hw-blood-vessel.png` | Integrated, visual review completed. Medical accuracy review pending | Empty lumen, as asked; cells are animated in code |
+| `skin-pore.png` | Pending generation | |
+| `hw-gut.png` | Pending generation | |
+
+Originals are in `art-src/original/`, cleaned masters in `art-src/`, phone sizes in `public/art/`.

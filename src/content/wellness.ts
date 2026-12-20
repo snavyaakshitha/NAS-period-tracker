@@ -90,7 +90,7 @@ export const WELLNESS: WellnessArea[] = [
     id: 'energy',
     title: 'Energy & Recovery',
     line: 'Rest, iron and working with your energy, not against it.',
-    art: 'hw-energy',
+    art: 'hw-blood-vessel',
     intro: 'Energy can rise and fall through the cycle. Blood loss, sleep, stress and what you eat all play a part, and everyone’s pattern is different. Your Insights show your own pattern once you have logged enough days.',
     byPhase: {
       menstrual: 'Energy is often lower. Blood loss means iron matters more now.',
@@ -165,7 +165,7 @@ export const WELLNESS: WellnessArea[] = [
     id: 'mind',
     title: 'Mental Wellbeing',
     line: 'Mood, PMS and when to ask for support.',
-    art: 'sx-mood',
+    art: 'brain-mood',
     intro: 'Mood changes across the cycle are common. PMS affects many people in the days before a period. For a smaller number, symptoms are severe enough to disrupt life: this is called PMDD, and it is treatable.',
     byPhase: {
       menstrual: 'Mood often lifts as your period starts and hormones reset.',

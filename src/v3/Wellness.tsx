@@ -9,6 +9,7 @@ import { useCycle } from './useCycle';
 import { Art } from '../art/Art';
 import { ART } from '../art/registry';
 import { CycleMovie } from './CycleMovie';
+import { WellnessVisual } from './WellnessVisual';
 import { phaseOf, PhaseId } from '../engine/cycle';
 import { PHASE_COPY } from '../content/library';
 import { PHASE_ORDER } from '../content/phases';
@@ -59,6 +60,8 @@ export function WellnessArea({ id, go, onBack }: { id: WellnessId; go: Go; onBac
       <Header title={a.title} onBack={onBack} />
       {a.id === 'repro' ? (
         <View style={{ marginBottom: 12 }}><CycleMovie params={params} phase={ph} today={day} onPhase={setPh} startPaused /></View>
+      ) : a.id === 'energy' || a.id === 'fitness' || a.id === 'mind' ? (
+        <WellnessVisual id={a.id} phase={ph} params={params} today={day} />
       ) : a.art && ART[a.art].ready ? <Art id={a.art} style={{ marginBottom: 12 }} /> : null}
       <Glass style={{ padding: 16 }}><Ui size={15}>{a.intro}</Ui></Glass>
 

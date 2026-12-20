@@ -133,7 +133,9 @@ export const ART = {
 
   'hw-energy': { file: 'hw-energy', aspect: WIDE, ready: false, alt: 'Healthy red blood cells' },
   'hw-digestive': { file: 'hw-digestive', aspect: WIDE, ready: false, alt: 'The digestive tract' },
-  'hw-muscle': { file: 'hw-muscle', aspect: WIDE, ready: false, alt: 'Muscle fibre bundles' },
+  'hw-muscle': { file: 'hw-muscle', aspect: 1511 / 1024, ready: true, alt: 'Illustration: a thigh with the skin cut away to show the muscle and a cross-section of its fibre bundles' },
+  'hw-blood-vessel': { file: 'hw-blood-vessel', aspect: 1514 / 465, ready: true, alt: 'Illustration: a blood vessel cut open along its length' },
+  'brain-mood': { file: 'brain-mood', aspect: 1234 / 1088, ready: true, alt: 'Illustration: the brain seen from the side, cut down the middle, showing its inner structures' },
   'hw-food-iron': { file: 'hw-food-iron', aspect: WIDE, ready: false, alt: 'Iron-rich foods: lentils, spinach, tofu, seeds, lean meat and oranges' },
   'hw-food-protein': { file: 'hw-food-protein', aspect: WIDE, ready: false, alt: 'Balanced foods: eggs, yogurt, chickpeas, salmon, oats and water' },
 
