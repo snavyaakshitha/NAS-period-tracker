@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { itemsToLines, parseCycleSummary, readCycleSummaryPdf, summaryFromPeriods } from '../src/import/healthPdf';
+import { applyHistory } from '../src/import/applyHistory';
+import { cycles, cycleSummary } from '../src/engine/analytics';
+import { DEFAULT_DATA } from '../src/state/types';
 import { flowLevel, HealthScanner, learnFromHistory, summarizeHealth } from '../src/import/appleHealth';
 
 // ---------- Flow values, old and new names ----------
@@ -46,6 +49,12 @@ const s = summaryFromPeriods(p);
 assert.equal(s.typicalPeriod, 5);
 assert.deepEqual(s.logs, {});
 assert.ok(learnFromHistory(s).cycle);
+// Period lengths from the PDF reach Insights.
+const applied = applyHistory(DEFAULT_DATA, s).data;
+assert.equal(applied.profile.periodDays?.['2026-10-21'], 5);
+const sum2 = cycleSummary(cycles(applied, '2026-12-16', 0));
+assert.equal(sum2.periodN, 3); // the 9-month gap is not a cycle
+assert.ok(sum2.periodMean && sum2.periodMean > 4 && sum2.periodMean < 5);
 
 // ---------- Text pieces into lines ----------
 assert.deepEqual(itemsToLines([

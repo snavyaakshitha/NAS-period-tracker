@@ -7,6 +7,8 @@ import { IconBolt, IconBowl, IconChevron, IconDown, IconDumbbell, IconSmile, Ico
 import { PhaseIcon } from './CycleInsight';
 import { useCycle } from './useCycle';
 import { Art } from '../art/Art';
+import { ART } from '../art/registry';
+import { CycleMovie } from './CycleMovie';
 import { phaseOf, PhaseId } from '../engine/cycle';
 import { PHASE_COPY } from '../content/library';
 import { PHASE_ORDER } from '../content/phases';
@@ -55,8 +57,9 @@ export function WellnessArea({ id, go, onBack }: { id: WellnessId; go: Go; onBac
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <Header title={a.title} onBack={onBack} />
-      {a.art ? <Art id={a.art} style={{ marginBottom: a.id === 'repro' ? 4 : 12 }} /> : null}
-      {a.id === 'repro' ? <Ui size={12} color={c.inkSoft} center style={{ marginBottom: 12 }}>An illustration of typical anatomy, not your body or a scan.</Ui> : null}
+      {a.id === 'repro' ? (
+        <View style={{ marginBottom: 12 }}><CycleMovie params={params} phase={ph} today={day} onPhase={setPh} startPaused /></View>
+      ) : a.art && ART[a.art].ready ? <Art id={a.art} style={{ marginBottom: 12 }} /> : null}
       <Glass style={{ padding: 16 }}><Ui size={15}>{a.intro}</Ui></Glass>
 
       <SectionTitle>Through your cycle</SectionTitle>
@@ -92,7 +95,7 @@ export function WellnessArea({ id, go, onBack }: { id: WellnessId; go: Go; onBac
                 </Pressable>
                 {on ? (
                   <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
-                    <Art id={k.art} width={160} style={{ alignSelf: 'center' }} />
+                    {ART[k.art].ready ? <Art id={k.art} width={160} style={{ alignSelf: 'center' }} /> : null}
                     <Ui size={15}>{k.what}</Ui>
                     <Ui size={14} weight="700" color={c.berry}>Signs some people notice</Ui>
                     {k.signs.map((s) => <Ui key={s} size={14}>• {s}</Ui>)}

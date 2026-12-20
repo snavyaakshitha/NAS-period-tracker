@@ -26,7 +26,7 @@ export function cycles(data: AppData, today: string, months: number): Cycle[] {
   for (let i = 0; i + 1 < s.length; i++) {
     const length = diffDays(s[i + 1], s[i]);
     if (s[i] < from || length < 15 || length > 90) continue;
-    out.push({ start: s[i], length, periodDays: periodLength(data.logs, s[i], length) });
+    out.push({ start: s[i], length, periodDays: periodLength(data.logs, s[i], length) ?? data.profile.periodDays?.[s[i]] ?? null });
   }
   return out;
 }

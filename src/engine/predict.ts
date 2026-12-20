@@ -6,6 +6,7 @@ export interface Profile {
   typicalCycle: number | null; // user supplied, null = not sure
   typicalPeriod: number;
   irregular: boolean;
+  periodDays?: Record<string, number>; // period start → days it lasted, when known from an import
 }
 
 export interface CycleStats {

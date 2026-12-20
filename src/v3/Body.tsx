@@ -8,6 +8,7 @@ import { PhaseIcon } from './CycleInsight';
 import { useCycle } from './useCycle';
 import { useStore } from '../state/store';
 import { Art } from '../art/Art';
+import { ART } from '../art/registry';
 import { phaseOf, PhaseId } from '../engine/cycle';
 import { PHASE_COPY } from '../content/library';
 import { PHASE_ORDER } from '../content/phases';
@@ -69,7 +70,7 @@ export function Explore({ go }: { go: Go }) {
 
       <Glass style={{ padding: 16, marginTop: 12 }}>
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          <View style={{ width: 96 }}><Art id={part.art} width={96} /></View>
+          {ART[part.art].ready ? <View style={{ width: 96 }}><Art id={part.art} width={96} /></View> : null}
           <View style={{ flex: 1 }}>
             <Title size={22}>{idx + 1}. {part.name}</Title>
             <Ui size={14} style={{ marginTop: 4 }}>{part.what}</Ui>
@@ -126,7 +127,7 @@ export function Explore({ go }: { go: Go }) {
               const now = day != null && day >= s.days[0] && day <= s.days[1];
               return (
                 <Glass key={s.art + s.label} style={{ width: 128, padding: 10, alignItems: 'center', borderWidth: now ? 2 : 1, borderColor: now ? c.berry : c.glassEdge }}>
-                  <Art id={s.art} width={104} />
+                  {ART[s.art].ready ? <Art id={s.art} width={104} /> : null}
                   <Ui size={13} weight="700" center style={{ marginTop: 8 }}>{s.label}</Ui>
                   <Ui size={12} color={now ? c.berry : c.inkSoft} weight={now ? '700' : '400'} center>{s.days[0] === s.days[1] ? `Day ${s.days[0]}` : `Days ${s.days[0]}–${s.days[1]}`}{now ? ' · now' : ''}</Ui>
                 </Glass>

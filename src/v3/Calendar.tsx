@@ -24,7 +24,7 @@ export function CalendarV3({ onLog }: { onLog: (date: string) => void }) {
   const info = useMemo(() => {
     const m = new Map<string, Kind>();
     const put = (d: string, k: Kind) => m.set(d, { ...m.get(d), ...k });
-    for (const s of starts) for (let i = 0; i < P; i++) { const d = addDays(s, i); if (d <= today) put(d, { period: 'logged' }); }
+    for (const s of starts) for (let i = 0; i < (data.profile.periodDays?.[s] ?? P); i++) { const d = addDays(s, i); if (d <= today) put(d, { period: 'logged' }); }
     for (const [d, l] of Object.entries(data.logs)) if ((l.flow ?? 0) >= 1) put(d, { period: 'logged' });
     // Cycle day and phase for past days (within the cycle each start begins).
     // Projected cycles: from the expected start, three cycles ahead.

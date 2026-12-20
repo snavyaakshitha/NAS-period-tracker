@@ -1,7 +1,7 @@
 import type { AppData, DayLog } from '../state/types';
 import { diffDays } from '../engine/dates';
 
-export interface History { starts: string[]; logs: Record<string, DayLog>; typicalPeriod: number | null }
+export interface History { starts: string[]; logs: Record<string, DayLog>; typicalPeriod: number | null; periods?: { start: string; days: number }[] }
 export interface ApplyResult { data: AppData; added: number; replaced: number; days: number }
 
 /**
@@ -35,11 +35,16 @@ export function applyHistory(d: AppData, h: History): ApplyResult {
     if (!mine || JSON.stringify(merged) !== JSON.stringify(mine)) { logs[date] = merged; days++; }
   }
 
+  // How long each imported period lasted (the Health PDF gives this; flow days you logged still win in Insights).
+  let periodDays: Record<string, number> | undefined;
+  const lens = (h.periods ?? []).filter((p) => p.days >= 1 && p.days <= 15 && starts.has(p.start));
+  if (lens.length) { periodDays = { ...(d.profile.periodDays ?? {}) }; for (const p of lens) periodDays[p.start] = p.days; }
+
   return {
     data: {
       ...d,
       meta: { ...d.meta, removedStarts: [...removed] },
-      profile: { ...d.profile, periodStarts: [...starts].sort(), typicalPeriod: h.typicalPeriod ?? d.profile.typicalPeriod },
+      profile: { ...d.profile, periodStarts: [...starts].sort(), typicalPeriod: h.typicalPeriod ?? d.profile.typicalPeriod, ...(periodDays ? { periodDays } : {}) },
       logs,
     },
     added, replaced, days,
