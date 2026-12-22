@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { cycles, cycleSummary, placeDay, symptomStats, trends, rangeStart } from '../src/engine/analytics';
-import { DEFAULT_DATA, AppData } from '../src/state/types';
+import { DEFAULT_DATA, AppData, moodsOf } from '../src/state/types';
 import { addDays } from '../src/engine/dates';
 
 const today = '2026-12-19';
@@ -40,3 +40,14 @@ const long: AppData = { ...data, profile: { ...data.profile, periodStarts: ['202
 assert.equal(placeDay(long, '2026-01-20')!.phase, 'follicular');
 assert.equal(placeDay(long, '2026-02-10')!.phase, 'luteal');
 console.log('analytics tests passed');
+
+// Several moods in one day: each counts, and the share is per logged day.
+{
+  const d2 = { ...data, logs: { ...data.logs } };
+  for (const s of starts.slice(1)) d2.logs[addDays(s, -3)] = { moods: ['irritable', 'low'], energy: 1 };
+  const t2 = trends(d2, today, 0).moods.find((m) => m.phase === 'luteal')!;
+  assert.ok(t2.mood === 'irritable' || t2.mood === 'low');
+  assert.equal(t2.share, 1); // every logged day had both moods
+  assert.deepEqual(moodsOf({ mood: 'calm' }), ['calm']);
+  assert.deepEqual(moodsOf({ moods: ['happy', 'calm'], mood: 'low' }), ['happy', 'calm']);
+}

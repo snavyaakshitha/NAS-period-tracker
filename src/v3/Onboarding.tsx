@@ -5,7 +5,10 @@ import { Say, Title, Ui } from './type';
 import { Background, Chip, Glass, Primary, RoundButton } from './ui';
 import { IconCycle, IconLock, IconUterus, MonogramTile } from './icons';
 import { EmailForm, fieldStyle } from './EmailForm';
-import { Art } from '../art/Art';
+import { CycleRing } from './CycleRing';
+import { phase as phaseTone } from './tokens';
+import { DEFAULT_PARAMS, phaseOf } from '../engine/cycle';
+import { PHASE_COPY } from '../content/library';
 import { useCloud } from '../cloud/CloudProvider';
 import { useStore } from '../state/store';
 import { addDays, diffDays, formatLong, todayISO } from '../engine/dates';
@@ -13,7 +16,7 @@ import { HealthImport, ImportOutcome, cycleRange } from '../v2/HealthImport';
 import { canPickFiles } from '../util/pickFile';
 
 /**
- * First screen: the one place the strawberry matcha latte appears. Then sign-in, so data always comes back.
+ * First screen: a typical cycle going round, phase by phase. Then sign-in, so data always comes back.
  */
 export function Welcome({ onNext }: { onNext: () => void }) {
   const cloud = useCloud();
@@ -35,7 +38,7 @@ export function Welcome({ onNext }: { onNext: () => void }) {
                 <MonogramTile size={36} />
                 <Title size={30} italic>monthlies</Title>
               </View>
-              <Art id="brand-latte" width={190} style={{ alignSelf: 'center', marginTop: 22 }} />
+              <WelcomeRing />
               <Title size={34} style={{ marginTop: 22, letterSpacing: -0.4 }}>Understand your body, not just your period.</Title>
               <View style={{ gap: 12, marginTop: 20 }}>
                 <Point icon={<IconCycle size={22} />} text="See what’s happening in your cycle each day, and why." />
@@ -257,3 +260,27 @@ function Bubble({ m }: { m: Msg }) {
   );
 }
 const Wrap = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
+
+/** A typical 28-day cycle that slowly goes round on the welcome screen. Drag it to look at any day. */
+function WelcomeRing() {
+  const { data } = useStore();
+  const still = data.settings.reduceMotion;
+  const [day, setDay] = useState(1);
+  const held = useRef(0);
+  useEffect(() => {
+    if (still) return;
+    const t = setInterval(() => { if (Date.now() - held.current > 2500) setDay((d) => (d % DEFAULT_PARAMS.cycleLength) + 1); }, 450);
+    return () => clearInterval(t);
+  }, [still]);
+  const ph = phaseOf(day, DEFAULT_PARAMS);
+  return (
+    <View style={{ alignSelf: 'center', marginTop: 22 }}>
+      <CycleRing size={200} params={DEFAULT_PARAMS} day={day} today={null} onDay={(d) => { held.current = Date.now(); setDay(d); }}>
+        <View style={{ alignItems: 'center' }}>
+          <Ui size={12} color={c.inkSoft}>Day {day}</Ui>
+          <Title size={19} color={phaseTone[ph].deep} style={{ textAlign: 'center', marginTop: 2 }}>{PHASE_COPY[ph].name}</Title>
+        </View>
+      </CycleRing>
+    </View>
+  );
+}

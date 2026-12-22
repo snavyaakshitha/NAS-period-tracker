@@ -6,6 +6,7 @@ import { Glass, Header, Primary, Secondary } from './ui';
 import { IconBack, IconChevron, SymptomIcon } from './icons';
 import { useCycle } from './useCycle';
 import { useStore } from '../state/store';
+import { moodsOf } from '../state/types';
 import { fertileWindow, ovulationDay, phaseOf, PhaseId } from '../engine/cycle';
 import { addDays, diffDays, fromISO, pad } from '../engine/dates';
 import { FLOW_LEVELS, LIBRARY, MOOD_LIST, PHASE_COPY } from '../content/library';
@@ -83,7 +84,7 @@ export function CalendarV3({ onLog }: { onLog: (date: string) => void }) {
             const k = info.get(date) ?? {};
             const isSel = date === sel; const isToday = date === today;
             const lg = data.logs[date];
-            const hasLog = !!lg && (!!lg.symptoms?.length || lg.mood || lg.note || lg.energy != null || lg.sleep != null);
+            const hasLog = !!lg && (!!lg.symptoms?.length || moodsOf(lg).length > 0 || lg.note || lg.energy != null || lg.sleep != null);
             const bg = k.period === 'logged' ? c.pink : k.fertile ? c.matchaSoft : 'transparent';
             const fg = k.period === 'logged' ? '#fff' : c.ink;
             const label = `${fromISO(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${k.period === 'logged' ? ', period' : k.period === 'predicted' ? ', predicted period' : ''}${k.ovulation ? ', estimated ovulation' : k.fertile ? ', estimated fertile window' : ''}${hasLog ? ', has a log' : ''}${isToday ? ', today' : ''}`;
@@ -124,7 +125,7 @@ export function CalendarV3({ onLog }: { onLog: (date: string) => void }) {
           <View style={{ marginTop: 12, gap: 6 }}>
             {log.flow != null ? <Row icon="spotting" text={`Flow: ${FLOW_LEVELS[log.flow]?.label ?? log.flow}`} /> : null}
             {log.symptoms?.length ? <Row icon="cramps" text={log.symptoms.map(symLabel).join(', ')} /> : log.noSymptoms ? <Row icon="happy" text="No symptoms" /> : null}
-            {log.mood ? <Row icon={MOOD_LIST.find((m) => m.id === log.mood)?.icon ?? 'happy'} text={`Mood: ${MOOD_LIST.find((m) => m.id === log.mood)?.label ?? log.mood}`} /> : null}
+            {moodsOf(log).length ? <Row icon={MOOD_LIST.find((m) => m.id === moodsOf(log)[0])?.icon ?? 'happy'} text={`Mood: ${moodsOf(log).map((id) => MOOD_LIST.find((m) => m.id === id)?.label ?? id).join(', ')}`} /> : null}
             {log.note ? <Row icon="custom" text={log.note} /> : null}
           </View>
         ) : null}

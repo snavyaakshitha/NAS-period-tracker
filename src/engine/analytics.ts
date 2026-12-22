@@ -1,4 +1,4 @@
-import { AppData, DayLog } from '../state/types';
+import { AppData, DayLog, moodsOf } from '../state/types';
 import { effectiveParams } from './predict';
 import { normalizeParams, phaseOf, PhaseId } from './cycle';
 import { addDays, diffDays } from './dates';
@@ -109,15 +109,18 @@ function byPhase(data: AppData, today: string, months: number, pick: (l: DayLog)
 export function trends(data: AppData, today: string, months: number) {
   const from = rangeStart(today, months);
   const moods: Record<PhaseId, Record<string, number>> = { menstrual: {}, follicular: {}, ovulation: {}, luteal: {} };
+  const days: Record<PhaseId, number> = { menstrual: 0, follicular: 0, ovulation: 0, luteal: 0 };
   let moodN = 0;
   for (const [date, log] of Object.entries(data.logs)) {
-    if (date < from || date > today || !log.mood) continue;
+    const ms = moodsOf(log);
+    if (date < from || date > today || !ms.length) continue;
     const w = placeDay(data, date); if (!w) continue;
-    moods[w.phase][log.mood] = (moods[w.phase][log.mood] ?? 0) + 1; moodN++;
+    for (const m of ms) moods[w.phase][m] = (moods[w.phase][m] ?? 0) + 1;
+    days[w.phase]++; moodN++;
   }
   const topMood = PHASES.map((phase) => {
     const e = Object.entries(moods[phase]).sort((a, b) => b[1] - a[1]);
-    const n = e.reduce((a, b) => a + b[1], 0);
+    const n = days[phase]; // days with a mood logged; a day can hold several moods
     return { phase, n, mood: n >= 3 ? e[0][0] : null, share: n ? e[0][1] / n : 0 };
   });
   const cs = cycles(data, today, months);

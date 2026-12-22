@@ -1,7 +1,9 @@
 import { Profile } from '../engine/predict';
 
 export interface DayLog {
-  flow?: number; pain?: number; mood?: string; energy?: number; sleep?: number;
+  flow?: number; pain?: number; energy?: number; sleep?: number;
+  moods?: string[]; // every mood the user picked that day
+  mood?: string; // older single-mood logs; read through moodsOf()
   symptoms?: string[]; cravings?: string[]; discharge?: string; meds?: string[]; note?: string;
   severity?: Record<string, number>; // symptom id -> 1 mild, 2 moderate, 3 severe
   noSymptoms?: boolean; // the user said "no symptoms today"
@@ -55,3 +57,10 @@ export const DEFAULT_DATA: AppData = {
   },
 };
 
+
+/** All moods logged for a day, including logs saved before moods could be multi-picked. */
+export function moodsOf(log: DayLog | undefined): string[] {
+  if (!log) return [];
+  if (log.moods) return log.moods;
+  return log.mood ? [log.mood] : [];
+}

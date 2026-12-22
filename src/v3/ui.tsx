@@ -30,14 +30,14 @@ export function Background() {
 }
 
 /** Frosted glass card. */
-export function Glass({ children, style, strong, onPress, label }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; onPress?: () => void; label?: string }) {
+export function Glass({ children, style, strong, onPress, label, selected }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; onPress?: () => void; label?: string; selected?: boolean }) {
   const base: ViewStyle = {
     backgroundColor: strong ? c.glassStrong : c.glass, borderRadius: r.lg, borderWidth: 1, borderColor: c.glassEdge,
     shadowColor: c.glassShade, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2, ...blur(18),
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [base, style, pressed && { opacity: 0.8, transform: [{ scale: 0.985 }] }]}>
+    <Pressable accessibilityRole={selected == null ? 'button' : 'checkbox'} accessibilityState={selected == null ? undefined : { checked: selected }} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [base, style, pressed && { opacity: 0.8, transform: [{ scale: 0.985 }] }]}>
       {children}
     </Pressable>
   );

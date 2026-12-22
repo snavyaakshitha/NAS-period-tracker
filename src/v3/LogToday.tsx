@@ -5,6 +5,7 @@ import { Title, Ui } from './type';
 import { Chip, Glass, Header, Note, Primary, Segmented, Sheet } from './ui';
 import { IconBack, IconBolt, IconCalendar, IconCheck, IconChevron, IconDown, IconDrop, IconGrid, IconInfo, IconMoon, IconNote, IconSmile, IconStar, IconStarFill, IconSymptoms, SymptomIcon } from './icons';
 import { DayLog, useStore } from '../state/store';
+import { moodsOf } from '../state/types';
 import { cycleDayFor, effectiveParams } from '../engine/predict';
 import { phaseOf } from '../engine/cycle';
 import { addDays, fromISO, todayISO } from '../engine/dates';
@@ -152,11 +153,13 @@ export function LogToday({ initialDate, onClose }: { initialDate?: string; onClo
         {tab === 'mood' ? (
           <View>
             <Title size={23} style={{ marginTop: 20 }}>How’s your mood?</Title>
+            <Ui size={13} color={c.inkSoft} style={{ marginTop: 4 }}>Pick as many as you feel.</Ui>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
               {MOOD_LIST.map((m) => {
-                const on = log.mood === m.id;
+                const picked = moodsOf(log);
+                const on = picked.includes(m.id);
                 return (
-                  <Glass key={m.id} style={{ width: '22.6%', alignItems: 'center', paddingVertical: 12, gap: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.berry : c.glassEdge }} onPress={() => set({ mood: on ? undefined : m.id })} label={`Mood: ${m.label}`}>
+                  <Glass key={m.id} style={{ width: '22.6%', alignItems: 'center', paddingVertical: 12, gap: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.berry : c.glassEdge }} onPress={() => { const next = on ? picked.filter((x) => x !== m.id) : [...picked, m.id]; set({ moods: next.length ? next : undefined, mood: undefined }); }} label={`Mood: ${m.label}`} selected={on}>
                     <SymptomIcon id={m.icon} size={28} />
                     <Ui size={12} weight="600">{m.label}</Ui>
                   </Glass>
