@@ -238,7 +238,7 @@ export function PhaseDetail({ ph: initial, go, onBack }: { ph: PhaseId; go: Go; 
       <Ui size={13} color={c.inkSoft} center style={{ marginTop: 8 }}>{rangeText([a, b])} of your cycle{when ? ` · ${when}` : ''}</Ui>
 
       <View style={{ marginTop: 10 }}>
-        <CycleMovie params={params} phase={ph} today={day} onPhase={setPh} />
+        <CycleMovie params={params} phase={ph} today={day} onPhase={setPh} startPaused />
       </View>
 
       <SectionTitle>How you might feel</SectionTitle>

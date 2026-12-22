@@ -331,6 +331,11 @@ export function CycleMovie({ params, phase, today, onPhase, startPaused }: {
           </Pressable>
         ) : null}
       </View>
+      {!playing && !still ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Play the whole phase, day by day" onPress={() => setPlay(true)} style={{ marginTop: 8 }}>
+          <Ui size={12.5} color={c.berry} weight="600">{isToday ? 'Showing today.' : `Showing day ${shown}.`} Tap ▶ to watch the whole phase day by day.</Ui>
+        </Pressable>
+      ) : null}
       <Ui size={11.5} color={c.inkSoft} style={{ marginTop: 8 }}>An illustration of a typical cycle like yours, not a scan. Ovulation day is an estimate.</Ui>
     </Glass>
   );
