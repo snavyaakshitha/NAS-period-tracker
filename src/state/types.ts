@@ -8,6 +8,14 @@ export interface DayLog {
   severity?: Record<string, number>; // symptom id -> 1 mild, 2 moderate, 3 severe
   noSymptoms?: boolean; // the user said "no symptoms today"
   sleepHours?: number;
+  tries?: CareTry[]; // things the user chose to try that day, from "How are you feeling?"
+}
+
+export interface CareTry {
+  topic: string; // care topic id (content/care.ts)
+  tip: string; // tip id within the topic
+  result?: 'better' | 'same' | 'worse';
+  feel?: string; // optional one-tap feeling after "better"
 }
 
 export interface Settings {

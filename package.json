@@ -34,7 +34,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "tsx test/engine.test.ts && tsx test/notify.test.ts && tsx test/merge.test.ts && tsx test/import.test.ts && tsx test/analytics.test.ts && tsx test/doctor.test.ts && tsx test/healthPdf.test.ts",
+    "test": "tsx test/engine.test.ts && tsx test/notify.test.ts && tsx test/merge.test.ts && tsx test/import.test.ts && tsx test/analytics.test.ts && tsx test/doctor.test.ts && tsx test/healthPdf.test.ts && tsx test/care.test.ts",
     "typecheck": "tsc --noEmit -p .",
     "build:web": "node scripts/vendor-pdfjs.js && expo export --platform web"
   },

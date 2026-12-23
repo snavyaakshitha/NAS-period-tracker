@@ -5,6 +5,8 @@ import { Say, Title, Ui } from './type';
 import { Glass, RoundButton, SectionTitle, Sheet, Primary, Secondary } from './ui';
 import { IconBell, IconCalendar, IconCycle, IconChart, IconChevron, IconDumbbell, IconLog, IconUterus, IconYou, MonogramTile, SymptomIcon } from './icons';
 import { CycleRing } from './CycleRing';
+import { CareCard } from './CareCard';
+import { careDays } from '../engine/care';
 import { HormonesToday } from './Hormones';
 import { storyFor } from './CycleMovie';
 import { Art } from '../art/Art';
@@ -48,7 +50,7 @@ export function Home({ go }: { go: Go }) {
             <Primary label="Add your period" onPress={() => go('calendar')} />
           </CycleRing>
         ) : (
-          <CycleRing size={ringSize} params={params} day={shown} today={day} onDay={setPick}>
+          <CycleRing size={ringSize} params={params} day={shown} today={day} onDay={setPick} glow={careDays(data, pr.lastStart, today)}>
             <Ui size={16} weight="600" center color={c.ink}>
               {pick == null && late ? `Day ${rawDay}` : `Day ${shown} of ${params.cycleLength}`}{shownDate ? ` · ${formatShort(shownDate)}` : ''}
             </Ui>
@@ -67,6 +69,8 @@ export function Home({ go }: { go: Go }) {
           <Ui size={12} center color={c.inkFaint} style={{ marginTop: 6 }}>Drag around the ring to explore your cycle</Ui>
         ) : null}
       </View>
+
+      {day != null ? <CareCard today={today} day={day} phase={phaseOf(day, params)} /> : null}
 
       {late ? (
         <Glass style={{ padding: 16, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => go('delay')} label="Why your period might be late">

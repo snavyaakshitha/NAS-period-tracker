@@ -25,8 +25,9 @@ export function phaseRuns(p: CycleParams): [PhaseId, number, number][] {
  * The cycle as a ring coloured by phase. Drag around it (or use the accessibility actions)
  * to look at any day; the parent decides what to show in the middle.
  */
-export function CycleRing({ size, params, day, today, onDay, children }: {
+export function CycleRing({ size, params, day, today, onDay, children, glow }: {
   size: number; params: CycleParams; day: number; today: number | null; onDay: (d: number) => void; children: React.ReactNode;
+  glow?: number[]; // days the user looked after themselves (tried something from "How are you feeling?")
 }) {
   const L = params.cycleLength;
   const stroke = Math.round(size * 0.055);
@@ -72,6 +73,16 @@ export function CycleRing({ size, params, day, today, onDay, children }: {
             <Path key={ph + a} d={arc(cx, cy, R, (a - 1) * per + gap / 2, b * per - gap / 2)} stroke={phaseTone[ph].main} strokeOpacity={0.9} strokeWidth={stroke} strokeLinecap="round" fill="none" />
           ))}
         </G>
+        {(glow ?? []).filter((g) => g >= 1 && g <= L).map((g) => {
+          const [gx, gy] = pt(cx, cy, R, mid(g));
+          return (
+            <G key={'g' + g}>
+              <Circle cx={gx} cy={gy} r={stroke * 0.95} fill="#FFFFFF" opacity={0.35} />
+              <Circle cx={gx} cy={gy} r={stroke * 0.38} fill="#FFFFFF" opacity={0.95} />
+              <Circle cx={gx} cy={gy} r={stroke * 0.16} fill={c.gold} />
+            </G>
+          );
+        })}
         {tp && today !== day ? <Circle cx={tp[0]} cy={tp[1]} r={stroke * 0.28} fill="#fff" /> : null}
         <Circle cx={mx} cy={my} r={stroke * 0.85} fill="#fff" stroke={c.berry} strokeWidth={3.5} />
         <Circle cx={mx} cy={my} r={stroke * 0.3} fill={c.berry} />

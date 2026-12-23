@@ -12,6 +12,7 @@ import { PhaseId } from '../engine/cycle';
 import { cycles, cycleSummary, ENOUGH, symptomStats, trends, PHASES, PhaseTrend } from '../engine/analytics';
 import { ENERGY_LEVELS, FLOW_LEVELS, LIBRARY, MOOD_LIST, PHASE_COPY, SEVERITY, SLEEP_LEVELS } from '../content/library';
 import { RED_FLAGS } from '../content/phases';
+import { playbook } from '../engine/care';
 
 type Tab = 'cycle' | 'symptoms' | 'trends';
 const RANGES = [[3, '3 months'], [6, '6 months'], [12, '12 months'], [0, 'All']] as const;
@@ -163,9 +164,10 @@ function SymptomsTab({ months }: { months: number }) {
   const st = useMemo(() => symptomStats(data, today, months), [data, today, months]);
   const [open, setOpen] = useState<string | null>(null);
   const label = (id: string) => LIBRARY.find((s) => s.id === id)?.label ?? data.settings.customSymptoms.find((s) => s.id === id)?.label ?? id;
-  if (!st.list.length) return <Empty title="No symptoms logged yet">{'Log how you feel for a few weeks with the + button. Patterns by phase will show up here once a symptom has been logged on 3 or more days.'}</Empty>;
+  if (!st.list.length) return <View><Playbook /><Empty title="No symptoms logged yet">{'Log how you feel for a few weeks with the + button. Patterns by phase will show up here once a symptom has been logged on 3 or more days.'}</Empty></View>;
   return (
     <View>
+      <Playbook />
       <Ui size={13} color={c.inkSoft} style={{ marginTop: 14 }}>{st.logged} day{st.logged === 1 ? '' : 's'} with symptoms logged in this range.</Ui>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
         {PHASES.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: phaseTone[p].main }} /><Ui size={12} color={c.inkSoft}>{PHASE_COPY[p].name.replace(' Phase', '')}</Ui></View>)}
@@ -255,6 +257,36 @@ function TrendsTab({ months }: { months: number }) {
         {t.flow.length >= ENOUGH.cycles ? <Ui size={12} color={c.inkSoft} style={{ marginTop: 6 }}>Bar height: spotting, light, medium, heavy.</Ui> : null}
       </Glass>
       <Ui size={12} color={c.inkFaint} style={{ marginTop: 12 }}>Trends use only what you’ve logged in this range. They describe you, not people in general.</Ui>
+    </View>
+  );
+}
+
+/** "What helps you": every tip the user tried and answered, with how often it helped. */
+function Playbook() {
+  const { data } = useStore();
+  const pb = playbook(data);
+  if (!pb.length) return null;
+  return (
+    <View>
+      <SectionTitle>What helps you</SectionTitle>
+      <Glass style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+        {pb.map(({ topic, tips }, i) => (
+          <View key={topic.id} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <SymptomIcon id={topic.icon} size={20} />
+              <Ui size={15} weight="700">{topic.label}</Ui>
+            </View>
+            {tips.map(({ tip, better, answered }) => (
+              <View key={tip.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <Ui size={16}>{tip.emoji}</Ui>
+                <Ui size={14} style={{ flex: 1 }}>{tip.short[0].toUpperCase() + tip.short.slice(1)}</Ui>
+                <Ui size={13} weight="600" color={better ? c.matchaDeep : c.inkSoft}>{better ? `helped ${better} of ${answered}` : answered >= 2 ? 'didn’t help yet' : 'no change'}</Ui>
+              </View>
+            ))}
+          </View>
+        ))}
+      </Glass>
+      <Ui size={12} color={c.inkSoft} style={{ marginTop: 6 }}>From your check-ins on Home. The best ones are suggested first next time.</Ui>
     </View>
   );
 }
