@@ -43,3 +43,11 @@ assert.deepEqual(careDays(d, '2026-11-24', '2026-11-30'), [1, 2, 3]);
 assert.equal(playbook(d).find((p) => p.topic.id === 'cramps')!.tips[0].tip.id, 'ginger');
 
 console.log('care tests passed');
+import { pendingCheckIns, topicForSymptom } from '../src/engine/care';
+assert.equal(topicForSymptom('backache')?.id, 'cramps');
+assert.equal(topicForSymptom('nausea'), undefined);
+{
+  const two = mk({ [today]: { tries: [{ topic: 'cramps', tip: 'heat' }, { topic: 'acne', tip: 'lowgi', result: 'better' }, { topic: 'tired', tip: 'walk' }] } });
+  assert.deepEqual(pendingCheckIns(two, today).map((t) => t.tip), ['heat', 'walk']);
+}
+console.log('care multi tests passed');

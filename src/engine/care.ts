@@ -88,3 +88,13 @@ export function playbook(data: AppData) {
       .sort((a, b) => b.better / b.answered - a.better / a.answered || b.answered - a.answered),
   })).filter((x) => x.tips.length > 0);
 }
+
+/** The care topic a logged symptom belongs to, if there are tips for it. */
+export function topicForSymptom(id: string): CareTopic | undefined {
+  return CARE.find((t) => t.logs === id || t.also.includes(id));
+}
+
+/** Every try from today or yesterday still waiting for "did it help?", oldest first. */
+export function pendingCheckIns(data: AppData, today: string): DatedTry[] {
+  return allTries(data).filter((t) => !t.result && (t.date === today || t.date === addDays(today, -1)));
+}
