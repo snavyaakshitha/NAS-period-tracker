@@ -26,6 +26,7 @@ import { shouldOfferInstall, skipInstall } from './src/util/pwa';
 import { todayISO } from './src/engine/dates';
 import { syncNotifications } from './src/util/notify';
 import { PhaseId } from './src/engine/cycle';
+import { History } from './src/v3/History';
 
 const TABS = [
   { id: 'home', label: 'Home', Icon: IconHome },
@@ -96,7 +97,7 @@ function Shell() {
           <>
             <View style={{ flex: 1 }}>
               {tab === 'home' && <Home go={go} />}
-              {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} />}
+              {tab === 'calendar' && <CalendarV3 onLog={(d) => go('log:' + d)} onHistory={() => go('history')} />}
               {tab === 'insights' && <InsightsV3 go={go} />}
               {tab === 'you' && <You go={go} />}
               {route === 'you' && arg && <YouScreen key={tab} id={arg as any} go={go} onBack={back} />}
@@ -107,6 +108,7 @@ function Shell() {
               {route === 'phase' && <PhaseDetail key={tab} ph={arg as PhaseId} go={go} onBack={back} />}
               {route === 'hormone' && <HormoneDetail key={tab} id={arg as HormoneId} onBack={back} />}
               {tab === 'delay' && old(<Delay go={go} />, true)}
+              {tab === 'history' && <History go={go} onBack={back} />}
               {tab === 'wellness' && <Wellness go={go} onBack={back} />}
               {route === 'wellness' && arg && <WellnessArea key={tab} id={arg as any} go={go} onBack={back} />}
             </View>

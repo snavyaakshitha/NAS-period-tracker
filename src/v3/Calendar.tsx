@@ -13,7 +13,7 @@ import { FLOW_LEVELS, LIBRARY, MOOD_LIST, PHASE_COPY } from '../content/library'
 
 type Kind = { period?: 'logged' | 'predicted'; fertile?: boolean; ovulation?: boolean; phase?: PhaseId; cycleDay?: number; predicted?: boolean };
 
-export function CalendarV3({ onLog }: { onLog: (date: string) => void }) {
+export function CalendarV3({ onLog, onHistory }: { onLog: (date: string) => void; onHistory?: () => void }) {
   const { data, markPeriodStart, removePeriodStart } = useStore();
   const { today, pr, params } = useCycle();
   const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
@@ -68,7 +68,7 @@ export function CalendarV3({ onLog }: { onLog: (date: string) => void }) {
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-      <Header title="Calendar" />
+      <Header title="Calendar" right={onHistory ? <Pressable accessibilityRole="button" accessibilityLabel="Your history" onPress={onHistory} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: c.glassStrong, borderWidth: 1, borderColor: c.line }}><Ui size={13} weight="700" color={c.berry}>History</Ui></Pressable> : undefined} />
       <Glass style={{ padding: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => move(-1)} hitSlop={8} style={{ padding: 8 }}><IconBack size={22} color={c.ink} /></Pressable>

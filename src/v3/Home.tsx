@@ -6,6 +6,7 @@ import { Glass, RoundButton, SectionTitle, Sheet, Primary, Secondary } from './u
 import { IconBell, IconCalendar, IconCycle, IconChart, IconChevron, IconDumbbell, IconLog, IconUterus, IconYou, MonogramTile, SymptomIcon } from './icons';
 import { CycleRing } from './CycleRing';
 import { CareCard } from './CareCard';
+import { PeriodWatch } from './PeriodWatch';
 import { careDays } from '../engine/care';
 import { HormonesToday } from './Hormones';
 import { storyFor } from './CycleMovie';
@@ -31,6 +32,7 @@ export function Home({ go }: { go: Go }) {
   const name = data.settings.name?.trim();
   const shownDate = pr.lastStart && pick != null ? addDays(pr.lastStart, pick - 1) : null;
   const future = pick != null && day != null && pick > day;
+  const overdue = late || (rawDay != null && rawDay > params.cycleLength); // past the expected day, even if still inside the window
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
@@ -41,6 +43,7 @@ export function Home({ go }: { go: Go }) {
         <RoundButton label="You" onPress={() => go('you')}><IconYou size={22} color={c.ink} /></RoundButton>
       </View>
       <Say size={19} center color={c.ink} style={{ marginTop: 12 }}>{greeting()}{name ? `, ${name}` : ''}</Say>
+      <PeriodWatch pr={pr} today={today} periodLength={params.periodLength} go={go} />
 
       <View style={{ marginTop: 10 }}>
         {day == null ? (
@@ -52,11 +55,11 @@ export function Home({ go }: { go: Go }) {
         ) : (
           <CycleRing size={ringSize} params={params} day={shown} today={day} onDay={setPick} glow={careDays(data, pr.lastStart, today)}>
             <Ui size={16} weight="600" center color={c.ink}>
-              {pick == null && late ? `Day ${rawDay}` : `Day ${shown} of ${params.cycleLength}`}{shownDate ? ` · ${formatShort(shownDate)}` : ''}
+              {pick == null && overdue ? `Day ${rawDay}` : `Day ${shown} of ${params.cycleLength}`}{shownDate ? ` · ${formatShort(shownDate)}` : ''}
             </Ui>
             <Title size={ringSize > 320 ? 34 : 29} center color={tone.deep} style={{ marginTop: 2 }}>{copy.name}</Title>
             <View style={{ backgroundColor: tone.soft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, marginTop: 8 }}>
-              <Ui size={14} weight="700" color={tone.deep}>{pick == null && late ? 'Period not started yet' : copy.tag}</Ui>
+              <Ui size={14} weight="700" color={tone.deep}>{pick == null && overdue ? 'Period not started yet' : copy.tag}</Ui>
             </View>
             <Ui size={14} center color={c.inkSoft} style={{ marginTop: 8 }} numberOfLines={3}>
               {future ? 'Predicted. ' : ''}{copy.line}
@@ -70,17 +73,16 @@ export function Home({ go }: { go: Go }) {
         ) : null}
       </View>
 
-      {day != null ? <CareCard today={today} day={day} phase={phaseOf(day, params)} /> : null}
+      {day != null ? <CareCard today={today} day={rawDay ?? day} phase={phaseOf(day, params)} /> : null}
+      <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginTop: 12 }} onPress={() => go('history')} label="Your history: everything you’ve logged">
+        <IconCalendar size={22} />
+        <View style={{ flex: 1 }}>
+          <Ui size={15} weight="700">Your history</Ui>
+          <Ui size={13} color={c.inkSoft}>Every day you’ve logged: bleeding, spotting, symptoms, moods</Ui>
+        </View>
+        <IconChevron size={20} color={c.inkSoft} />
+      </Glass>
 
-      {late ? (
-        <Glass style={{ padding: 16, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => go('delay')} label="Why your period might be late">
-          <View style={{ flex: 1 }}>
-            <Ui size={16} weight="700" color={c.berry}>Your period hasn’t started yet</Ui>
-            <Ui size={14} color={c.inkSoft}>You’re {pr.pastWindowDays} day{pr.pastWindowDays > 1 ? 's' : ''} past your window ({formatShort(pr.windowStart!)}–{formatShort(pr.windowEnd!)}). See what can shift timing.</Ui>
-          </View>
-          <IconChevron size={20} color={c.inkSoft} />
-        </Glass>
-      ) : null}
 
       {pr.lastStart ? (
         <Glass style={{ flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 8, marginTop: 16 }} onPress={() => setSheet('estimates')} label="About these estimates">
